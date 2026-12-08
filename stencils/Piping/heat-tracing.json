@@ -1,0 +1,26 @@
+{
+  "id": "pid/heat-tracing",
+  "name": "Heat tracing",
+  "category": "Piping",
+  "default_size": [
+    60,
+    20
+  ],
+  "connection_points": [
+    [
+      0,
+      0.8
+    ],
+    [
+      1,
+      0.8
+    ]
+  ],
+  "text": "below",
+  "shape_data": [
+    "Line number",
+    "Size",
+    "Spec",
+    "Service"
+  ]
+}

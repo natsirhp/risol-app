@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 70 80" width="70" height="80">
+  <title>Cooling tower</title>
+  <path id="body" d="M10 70 L20 20 H50 L60 70 Z" fill="none" stroke="currentColor"/>
+  <g fill="none" stroke="currentColor">
+    <path d="M25 14 H45"/>
+    <path d="M70 35 L53 35"/>
+    <path d="M35 80 L35 70"/>
+    <path d="M0 60 L12 60"/>
+    <path d="M35 0 L35 20"/>
+  </g>
+</svg>

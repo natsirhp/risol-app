@@ -1,0 +1,87 @@
+{
+  "id": "pid/shell-and-tube",
+  "name": "Shell and tube exchanger",
+  "category": "Heat Exchangers",
+  "default_size": [
+    140,
+    46
+  ],
+  "connection_points": [
+    [
+      0.05,
+      0
+    ],
+    [
+      0.05,
+      1
+    ],
+    [
+      0.7083,
+      0
+    ],
+    [
+      0.7083,
+      1
+    ],
+    [
+      0.0167,
+      0.5
+    ]
+  ],
+  "text": "below",
+  "shape_data": [
+    "Tag",
+    "Description",
+    "Size",
+    "Material",
+    "Service",
+    "Design pressure",
+    "Design temperature"
+  ],
+  "ports": [
+    {
+      "id": "tube_in",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Tube in"
+    },
+    {
+      "id": "tube_out",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Tube out"
+    },
+    {
+      "id": "shell_in",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Shell in"
+    },
+    {
+      "id": "shell_out",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Shell out"
+    },
+    {
+      "id": "p4"
+    }
+  ],
+  "unit_op": {
+    "kind": "heat_exchanger",
+    "params": [
+      {
+        "name": "duty",
+        "unit": "kW"
+      },
+      {
+        "name": "pressure_drop_hot",
+        "unit": "delta_bar"
+      },
+      {
+        "name": "pressure_drop_cold",
+        "unit": "delta_bar"
+      }
+    ]
+  }
+}

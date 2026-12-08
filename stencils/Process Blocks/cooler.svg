@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 40" width="60" height="40">
+  <title>Cooler</title>
+  <path id="body" d="M10 8 H50 V32 H10 Z" fill="none" stroke="currentColor"/>
+  <g fill="none" stroke="currentColor">
+    <path d="M30 13 V27 M25 22 L30 27 L35 22"/>
+    <path d="M0 20 L10 20"/>
+    <path d="M60 20 L50 20"/>
+    <path d="M30 0 L30 8" stroke-dasharray="3 2"/>
+  </g>
+</svg>

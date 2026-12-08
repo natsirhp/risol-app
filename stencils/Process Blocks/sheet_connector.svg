@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 30" width="50" height="30">
+  <title>Sheet connector</title>
+  <path id="body" d="M10 5 H30 L40 15 L30 25 H10 Z" fill="none" stroke="currentColor"/>
+  <g fill="none" stroke="currentColor">
+    <path d="M16 9 L22 15 L16 21"/>
+    <path d="M0 15 L10 15"/>
+    <path d="M50 15 L40 15"/>
+  </g>
+</svg>

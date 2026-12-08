@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 30" width="30" height="30">
+  <title>Instrument</title>
+  <path id="body" d="M5 15 A10 10 0 1 1 25 15 A10 10 0 1 1 5 15 Z" fill="none" stroke="currentColor"/>
+  <g fill="none" stroke="currentColor">
+    <path d="M15 30 L15 25" stroke-dasharray="2 2"/>
+  </g>
+</svg>

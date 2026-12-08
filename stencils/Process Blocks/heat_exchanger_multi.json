@@ -1,0 +1,111 @@
+{
+  "id": "blk/heat_exchanger_multi",
+  "name": "Multi-stream exchanger",
+  "category": "Process Blocks",
+  "default_size": [
+    70,
+    90
+  ],
+  "connection_points": [
+    [
+      0.0,
+      0.222
+    ],
+    [
+      1.0,
+      0.222
+    ],
+    [
+      1.0,
+      0.444
+    ],
+    [
+      0.0,
+      0.444
+    ],
+    [
+      0.0,
+      0.722
+    ],
+    [
+      1.0,
+      0.722
+    ],
+    [
+      0.5,
+      1.0
+    ]
+  ],
+  "text": "below",
+  "shape_data": [
+    "Tag",
+    "Description",
+    "Service"
+  ],
+  "ports": [
+    {
+      "id": "side_1_in",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Side 1 in",
+      "required": true
+    },
+    {
+      "id": "side_1_out",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Side 1 out",
+      "required": true
+    },
+    {
+      "id": "side_2_in",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Side 2 in",
+      "required": true
+    },
+    {
+      "id": "side_2_out",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Side 2 out",
+      "required": true
+    },
+    {
+      "id": "side_3_in",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Side 3 in",
+      "required": false
+    },
+    {
+      "id": "side_3_out",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Side 3 out",
+      "required": false
+    },
+    {
+      "id": "duty",
+      "direction": "inlet",
+      "kind": "energy",
+      "label": "Duty",
+      "required": false
+    }
+  ],
+  "unit_op": {
+    "kind": "heat_exchanger",
+    "catalog": "heat_exchanger_multi",
+    "params": [
+      {
+        "name": "ua",
+        "unit": "kW/K"
+      },
+      {
+        "name": "approach",
+        "unit": "Δ°C"
+      }
+    ]
+  },
+  "body_text": null
+}

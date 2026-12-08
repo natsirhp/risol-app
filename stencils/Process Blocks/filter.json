@@ -1,0 +1,67 @@
+{
+  "id": "blk/filter",
+  "name": "Filter",
+  "category": "Process Blocks",
+  "default_size": [
+    50,
+    70
+  ],
+  "connection_points": [
+    [
+      0.0,
+      0.286
+    ],
+    [
+      1.0,
+      0.714
+    ],
+    [
+      0.5,
+      1.0
+    ]
+  ],
+  "text": "below",
+  "shape_data": [
+    "Tag",
+    "Description",
+    "Service"
+  ],
+  "ports": [
+    {
+      "id": "inlet",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Inlet",
+      "required": true
+    },
+    {
+      "id": "permeate",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Permeate",
+      "required": true
+    },
+    {
+      "id": "retentate",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Retentate",
+      "required": true
+    }
+  ],
+  "unit_op": {
+    "kind": "generic",
+    "catalog": "filter",
+    "params": [
+      {
+        "name": "pressure_drop",
+        "unit": "Δbar"
+      },
+      {
+        "name": "recovery",
+        "unit": ""
+      }
+    ]
+  },
+  "body_text": null
+}

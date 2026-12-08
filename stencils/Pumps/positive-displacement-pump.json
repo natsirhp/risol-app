@@ -1,0 +1,56 @@
+{
+  "id": "pid/positive-displacement-pump",
+  "name": "Positive displacement pump",
+  "category": "Pumps",
+  "default_size": [
+    60,
+    60
+  ],
+  "connection_points": [
+    [
+      0,
+      0.5
+    ],
+    [
+      1,
+      0.5
+    ]
+  ],
+  "text": "below",
+  "shape_data": [
+    "Tag",
+    "Description",
+    "Size",
+    "Material",
+    "Service",
+    "Design pressure",
+    "Design temperature"
+  ],
+  "ports": [
+    {
+      "id": "suction",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Suction"
+    },
+    {
+      "id": "discharge",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Discharge"
+    }
+  ],
+  "unit_op": {
+    "kind": "pump",
+    "params": [
+      {
+        "name": "outlet_pressure",
+        "unit": "bar(g)"
+      },
+      {
+        "name": "efficiency",
+        "unit": "-"
+      }
+    ]
+  }
+}

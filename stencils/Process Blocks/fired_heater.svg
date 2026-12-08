@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 70 100" width="70" height="100">
+  <title>Fired heater</title>
+  <path id="body" d="M10 90 V40 L25 22 V10 H45 V22 L60 40 V90 Z" fill="none" stroke="currentColor"/>
+  <g fill="none" stroke="currentColor">
+    <path d="M10 75 L20 65 L30 75 L40 65 L50 75 L60 55 M30 90 Q35 78 40 90"/>
+    <path d="M0 75 L10 75"/>
+    <path d="M70 55 L60 55"/>
+    <path d="M35 100 L35 90"/>
+    <path d="M35 0 L35 10"/>
+    <path d="M70 80 L60 80" stroke-dasharray="3 2"/>
+  </g>
+</svg>

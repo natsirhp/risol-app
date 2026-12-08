@@ -1,0 +1,100 @@
+{
+  "id": "blk/separator_3phase",
+  "name": "Three-phase separator",
+  "category": "Process Blocks",
+  "default_size": [
+    120,
+    62
+  ],
+  "connection_points": [
+    [
+      0.208,
+      0.0
+    ],
+    [
+      0.0,
+      0.403
+    ],
+    [
+      0.792,
+      0.0
+    ],
+    [
+      0.792,
+      1.0
+    ],
+    [
+      0.642,
+      1.0
+    ],
+    [
+      0.333,
+      1.0
+    ]
+  ],
+  "text": "below",
+  "shape_data": [
+    "Tag",
+    "Description",
+    "Service"
+  ],
+  "ports": [
+    {
+      "id": "inlet.1",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Inlet 1",
+      "required": true
+    },
+    {
+      "id": "inlet.2",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Inlet 2",
+      "required": false
+    },
+    {
+      "id": "vapour",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Vapour",
+      "required": true
+    },
+    {
+      "id": "light_liquid",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Light liquid",
+      "required": true
+    },
+    {
+      "id": "heavy_liquid",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Heavy liquid",
+      "required": true
+    },
+    {
+      "id": "duty",
+      "direction": "inlet",
+      "kind": "energy",
+      "label": "Duty",
+      "required": false
+    }
+  ],
+  "unit_op": {
+    "kind": "flash",
+    "catalog": "separator_3phase",
+    "params": [
+      {
+        "name": "pressure_drop",
+        "unit": "Δbar"
+      },
+      {
+        "name": "water_draw",
+        "unit": ""
+      }
+    ]
+  },
+  "body_text": null
+}

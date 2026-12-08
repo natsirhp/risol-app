@@ -1,0 +1,52 @@
+{
+  "id": "process/mixer",
+  "name": "Mixer",
+  "category": "Process Blocks (legacy)",
+  "default_size": [
+    50,
+    50
+  ],
+  "connection_points": [
+    [
+      0,
+      0.25
+    ],
+    [
+      0,
+      0.75
+    ],
+    [
+      1,
+      0.5
+    ]
+  ],
+  "text": "below",
+  "shape_data": [
+    "Tag",
+    "Description"
+  ],
+  "ports": [
+    {
+      "id": "in_1",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "In 1"
+    },
+    {
+      "id": "in_2",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "In 2"
+    },
+    {
+      "id": "out",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Out"
+    }
+  ],
+  "unit_op": {
+    "kind": "mixer",
+    "params": []
+  }
+}

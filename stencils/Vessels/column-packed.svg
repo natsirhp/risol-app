@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 140" width="40" height="140">
+  <title>Column with packing</title>
+  <g fill="none" stroke="currentColor"><path d="M5 20 A15 15 0 0 1 35 20 V120 A15 15 0 0 1 5 120 Z"/><path d="M5 35 H35 M5 65 H35 M5 35 L35 65 M35 35 L5 65" fill="none"/><path d="M5 80 H35 M5 110 H35 M5 80 L35 110 M35 80 L5 110" fill="none"/></g>
+</svg>

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 110 50" width="110" height="50">
+  <title>Two-phase separator (horizontal)</title>
+  <path id="body" d="M20 10 H90 A10 15 0 0 1 90 40 H20 A10 15 0 0 1 20 10 Z" fill="none" stroke="currentColor"/>
+  <g fill="none" stroke="currentColor">
+    <path d="M12 30 H98" stroke-dasharray="4 2"/>
+    <path d="M0 25 L10 25"/>
+    <path d="M30 0 L30 10"/>
+    <path d="M85 0 L85 10"/>
+    <path d="M85 50 L85 40"/>
+    <path d="M30 50 L30 40" stroke-dasharray="3 2"/>
+  </g>
+</svg>

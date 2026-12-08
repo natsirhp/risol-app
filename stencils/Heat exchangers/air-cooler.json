@@ -1,0 +1,60 @@
+{
+  "id": "pid/air-cooler",
+  "name": "Air cooler",
+  "category": "Heat Exchangers",
+  "default_size": [
+    90,
+    56
+  ],
+  "connection_points": [
+    [
+      0,
+      0.32
+    ],
+    [
+      1,
+      0.32
+    ]
+  ],
+  "text": "below",
+  "shape_data": [
+    "Tag",
+    "Description",
+    "Size",
+    "Material",
+    "Service",
+    "Design pressure",
+    "Design temperature"
+  ],
+  "ports": [
+    {
+      "id": "inlet",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Inlet"
+    },
+    {
+      "id": "outlet",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Outlet"
+    }
+  ],
+  "unit_op": {
+    "kind": "cooler",
+    "params": [
+      {
+        "name": "outlet_temperature",
+        "unit": "°C"
+      },
+      {
+        "name": "duty",
+        "unit": "kW"
+      },
+      {
+        "name": "pressure_drop",
+        "unit": "delta_bar"
+      }
+    ]
+  }
+}

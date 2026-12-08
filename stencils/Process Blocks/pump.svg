@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 50" width="50" height="50">
+  <title>Pump</title>
+  <path id="body" d="M10 25 A15 15 0 1 0 40 25 A15 15 0 1 0 10 25 Z" fill="none" stroke="currentColor"/>
+  <g fill="none" stroke="currentColor">
+    <path d="M18 32 L32 18 M26 18 H32 V24"/>
+    <path d="M0 25 L10 25"/>
+    <path d="M25 0 L25 10"/>
+    <path d="M25 50 L25 40" stroke-dasharray="3 2"/>
+  </g>
+</svg>

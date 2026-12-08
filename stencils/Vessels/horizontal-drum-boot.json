@@ -1,0 +1,94 @@
+{
+  "id": "pid/horizontal-drum-boot",
+  "name": "Horizontal drum with boot",
+  "category": "Vessels",
+  "default_size": [
+    140,
+    70
+  ],
+  "connection_points": [
+    [
+      0.05,
+      0.35
+    ],
+    [
+      0.95,
+      0.35
+    ],
+    [
+      0.3,
+      0.1
+    ],
+    [
+      0.7,
+      0.1
+    ],
+    [
+      0.69,
+      0.96
+    ],
+    [
+      0.3,
+      0.7
+    ]
+  ],
+  "text": "center",
+  "shape_data": [
+    "Tag",
+    "Description",
+    "Size",
+    "Material",
+    "Service",
+    "Design pressure",
+    "Design temperature"
+  ],
+  "ports": [
+    {
+      "id": "feed",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Feed"
+    },
+    {
+      "id": "p1"
+    },
+    {
+      "id": "vapour",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Vapour"
+    },
+    {
+      "id": "p3"
+    },
+    {
+      "id": "water",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Water"
+    },
+    {
+      "id": "liquid",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Liquid"
+    }
+  ],
+  "unit_op": {
+    "kind": "flash",
+    "params": [
+      {
+        "name": "pressure",
+        "unit": "bar(a)"
+      },
+      {
+        "name": "temperature",
+        "unit": "°C"
+      },
+      {
+        "name": "duty",
+        "unit": "kW"
+      }
+    ]
+  }
+}

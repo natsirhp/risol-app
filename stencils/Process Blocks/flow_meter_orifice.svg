@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 30" width="40" height="30">
+  <title>Orifice meter</title>
+  <path id="body" d="M10 8 H30 V22 H10 Z" fill="none" stroke="currentColor"/>
+  <g fill="none" stroke="currentColor">
+    <path d="M20 3 V27"/>
+    <path d="M0 15 L10 15"/>
+    <path d="M40 15 L30 15"/>
+  </g>
+</svg>

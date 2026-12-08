@@ -1,0 +1,40 @@
+[package]
+name = "flowdraft"
+version = "0.1.0"
+edition = "2021"
+description = "FlowDraft - a desktop diagramming app for process and control diagrams"
+default-run = "flowdraft"
+
+# The document model, undo/redo, file I/O and exporters live in the library
+# (`src/lib.rs`) and do not depend on any GUI crate. The egui front end lives
+# in the binary (`src/main.rs` + `src/ui/`), so the GUI can be swapped later.
+[lib]
+name = "flowdraft"
+path = "src/lib.rs"
+
+[[bin]]
+name = "flowdraft"
+path = "src/main.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+resvg = "=0.45.1"
+# Same version resvg already uses (no new crates in Cargo.lock).
+roxmltree = "=0.20.0"
+# Same version usvg already uses: pictures are stored as base64 PNG.
+base64 = "=0.22.1"
+# Same version png already uses: compresses images inside exported PDFs.
+miniz_oxide = "=0.8.9"
+eframe = { version = "=0.31.1", default-features = false, features = ["default_fonts", "glow", "accesskit"] }
+rfd = "0.15"
+
+# Only used on macOS to open the --screenshot window without stealing focus.
+[target.'cfg(target_os = "macos")'.dependencies]
+winit = "0.30"
+
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 2

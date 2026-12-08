@@ -1,0 +1,76 @@
+{
+  "id": "blk/pump",
+  "name": "Pump",
+  "category": "Process Blocks",
+  "default_size": [
+    50,
+    50
+  ],
+  "connection_points": [
+    [
+      0.0,
+      0.5
+    ],
+    [
+      0.5,
+      0.0
+    ],
+    [
+      0.5,
+      1.0
+    ]
+  ],
+  "text": "below",
+  "shape_data": [
+    "Tag",
+    "Description",
+    "Service"
+  ],
+  "ports": [
+    {
+      "id": "inlet",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Inlet",
+      "required": true
+    },
+    {
+      "id": "outlet",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Outlet",
+      "required": true
+    },
+    {
+      "id": "power",
+      "direction": "inlet",
+      "kind": "energy",
+      "label": "Power",
+      "required": true
+    }
+  ],
+  "unit_op": {
+    "kind": "pump",
+    "catalog": "pump",
+    "params": [
+      {
+        "name": "outlet_pressure",
+        "unit": "bar(a)"
+      },
+      {
+        "name": "pressure_rise",
+        "unit": "Δbar"
+      },
+      {
+        "name": "efficiency",
+        "unit": ""
+      },
+      {
+        "name": "power",
+        "unit": "kW",
+        "calculated": true
+      }
+    ]
+  },
+  "body_text": null
+}

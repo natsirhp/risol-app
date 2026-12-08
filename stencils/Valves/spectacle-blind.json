@@ -1,0 +1,27 @@
+{
+  "id": "pid/spectacle-blind",
+  "name": "Spectacle blind",
+  "category": "Valves and Fittings",
+  "default_size": [
+    20,
+    40
+  ],
+  "connection_points": [
+    [
+      0,
+      0.3
+    ],
+    [
+      1,
+      0.3
+    ]
+  ],
+  "text": "below",
+  "shape_data": [
+    "Tag",
+    "Size",
+    "Class",
+    "Material",
+    "Service"
+  ]
+}

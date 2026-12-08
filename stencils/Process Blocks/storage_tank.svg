@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 70 70" width="70" height="70">
+  <title>Storage tank</title>
+  <path id="body" d="M10 25 L35 10 L60 25 V60 H10 Z" fill="none" stroke="currentColor"/>
+  <g fill="none" stroke="currentColor">
+    <path d="M0 30 L10 30"/>
+    <path d="M70 55 L60 55"/>
+  </g>
+</svg>

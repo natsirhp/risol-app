@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40">
+  <title>Loop closure</title>
+  <path id="body" d="M20 6 L34 20 L20 34 L6 20 Z" fill="none" stroke="currentColor"/>
+  <g fill="none" stroke="currentColor">
+    <path d="M0 20 L6 20"/>
+    <path d="M40 20 L34 20"/>
+  </g>
+</svg>

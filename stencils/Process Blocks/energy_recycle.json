@@ -1,0 +1,52 @@
+{
+  "id": "blk/energy_recycle",
+  "name": "Energy recycle",
+  "category": "Process Blocks",
+  "default_size": [
+    40,
+    40
+  ],
+  "connection_points": [
+    [
+      0.0,
+      0.5
+    ],
+    [
+      1.0,
+      0.5
+    ]
+  ],
+  "text": "below",
+  "shape_data": [
+    "Tag",
+    "Description",
+    "Service"
+  ],
+  "ports": [
+    {
+      "id": "inlet",
+      "direction": "inlet",
+      "kind": "energy",
+      "label": "Inlet",
+      "required": true
+    },
+    {
+      "id": "outlet",
+      "direction": "outlet",
+      "kind": "energy",
+      "label": "Outlet",
+      "required": true
+    }
+  ],
+  "unit_op": {
+    "kind": "recycle",
+    "catalog": "energy_recycle",
+    "params": [
+      {
+        "name": "max_iterations",
+        "unit": ""
+      }
+    ]
+  },
+  "body_text": "RQ"
+}

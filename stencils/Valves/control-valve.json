@@ -1,0 +1,64 @@
+{
+  "id": "pid/control-valve",
+  "name": "Control valve (diaphragm)",
+  "category": "Valves and Fittings",
+  "default_size": [
+    40,
+    40
+  ],
+  "connection_points": [
+    [
+      0,
+      0.75
+    ],
+    [
+      1,
+      0.75
+    ],
+    [
+      0.5,
+      0.1167
+    ]
+  ],
+  "text": "below",
+  "shape_data": [
+    "Tag",
+    "Size",
+    "Class",
+    "Material",
+    "Service"
+  ],
+  "ports": [
+    {
+      "id": "in",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "In"
+    },
+    {
+      "id": "out",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Out"
+    },
+    {
+      "id": "actuator",
+      "direction": "inlet",
+      "kind": "signal",
+      "label": "Signal"
+    }
+  ],
+  "unit_op": {
+    "kind": "valve",
+    "params": [
+      {
+        "name": "outlet_pressure",
+        "unit": "bar(g)"
+      },
+      {
+        "name": "pressure_drop",
+        "unit": "delta_bar"
+      }
+    ]
+  }
+}

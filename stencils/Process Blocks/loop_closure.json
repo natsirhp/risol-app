@@ -1,0 +1,56 @@
+{
+  "id": "blk/loop_closure",
+  "name": "Loop closure",
+  "category": "Process Blocks",
+  "default_size": [
+    40,
+    40
+  ],
+  "connection_points": [
+    [
+      0.0,
+      0.5
+    ],
+    [
+      1.0,
+      0.5
+    ]
+  ],
+  "text": "below",
+  "shape_data": [
+    "Tag",
+    "Description",
+    "Service"
+  ],
+  "ports": [
+    {
+      "id": "inlet",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Inlet",
+      "required": true
+    },
+    {
+      "id": "outlet",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Outlet",
+      "required": true
+    }
+  ],
+  "unit_op": {
+    "kind": "recycle",
+    "catalog": "loop_closure",
+    "params": [
+      {
+        "name": "pass_temperature",
+        "unit": ""
+      },
+      {
+        "name": "pass_vapour_fraction",
+        "unit": ""
+      }
+    ]
+  },
+  "body_text": "L"
+}

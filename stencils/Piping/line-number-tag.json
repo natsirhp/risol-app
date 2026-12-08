@@ -1,0 +1,30 @@
+{
+  "id": "pid/line-number-tag",
+  "name": "Line number tag",
+  "category": "Piping",
+  "default_size": [
+    90,
+    24
+  ],
+  "connection_points": [
+    [
+      0,
+      0.5
+    ],
+    [
+      1,
+      0.5
+    ],
+    [
+      0.5,
+      1
+    ]
+  ],
+  "text": "center",
+  "shape_data": [
+    "Line number",
+    "Size",
+    "Spec",
+    "Service"
+  ]
+}

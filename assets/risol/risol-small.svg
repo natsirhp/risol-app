@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- RiSol icon, simplified for 16 to 32 px: fewer details, bolder shapes. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <clipPath id="glass">
+      <path d="M98 54 H158 V112 L212 188 Q226 214 196 216 H60 Q30 214 44 188 L98 112 Z"/>
+    </clipPath>
+  </defs>
+  <rect x="4" y="4" width="248" height="248" rx="56" fill="#1F6F43"/>
+  <path d="M98 54 H158 V112 L212 188 Q226 214 196 216 H60 Q30 214 44 188 L98 112 Z" fill="#FFFFFF"/>
+  <g clip-path="url(#glass)">
+    <path d="M20 150 H240 V240 H20 Z" fill="#E8791A"/>
+  </g>
+  <path d="M98 54 H158 V112 L212 188 Q226 214 196 216 H60 Q30 214 44 188 L98 112 Z" fill="none" stroke="#0F3D24" stroke-width="10" stroke-linejoin="round"/>
+  <rect x="84" y="34" width="88" height="26" rx="13" fill="#1D4F91" stroke="#0F3D24" stroke-width="8"/>
+</svg>

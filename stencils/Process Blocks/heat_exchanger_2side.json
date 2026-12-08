@@ -1,0 +1,101 @@
+{
+  "id": "blk/heat_exchanger_2side",
+  "name": "Heat exchanger (two-sided)",
+  "category": "Process Blocks",
+  "default_size": [
+    80,
+    50
+  ],
+  "connection_points": [
+    [
+      0.0,
+      0.5
+    ],
+    [
+      1.0,
+      0.5
+    ],
+    [
+      0.75,
+      1.0
+    ],
+    [
+      0.25,
+      0.0
+    ],
+    [
+      0.5,
+      1.0
+    ]
+  ],
+  "text": "below",
+  "shape_data": [
+    "Tag",
+    "Description",
+    "Service"
+  ],
+  "ports": [
+    {
+      "id": "hot_in",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Hot in",
+      "required": true
+    },
+    {
+      "id": "hot_out",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Hot out",
+      "required": true
+    },
+    {
+      "id": "cold_in",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Cold in",
+      "required": true
+    },
+    {
+      "id": "cold_out",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Cold out",
+      "required": true
+    },
+    {
+      "id": "duty",
+      "direction": "inlet",
+      "kind": "energy",
+      "label": "Duty",
+      "required": false
+    }
+  ],
+  "unit_op": {
+    "kind": "heat_exchanger",
+    "catalog": "heat_exchanger_2side",
+    "params": [
+      {
+        "name": "hot_pressure_drop",
+        "unit": "Δbar"
+      },
+      {
+        "name": "cold_pressure_drop",
+        "unit": "Δbar"
+      },
+      {
+        "name": "ua",
+        "unit": "kW/K"
+      },
+      {
+        "name": "approach",
+        "unit": "Δ°C"
+      },
+      {
+        "name": "cold_outlet_temperature",
+        "unit": "°C"
+      }
+    ]
+  },
+  "body_text": null
+}

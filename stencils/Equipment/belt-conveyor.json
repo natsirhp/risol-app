@@ -1,0 +1,29 @@
+{
+  "id": "pid/belt-conveyor",
+  "name": "Belt conveyor",
+  "category": "Equipment - General",
+  "default_size": [
+    120,
+    36
+  ],
+  "connection_points": [
+    [
+      0.15,
+      0.17
+    ],
+    [
+      1,
+      0.5
+    ]
+  ],
+  "text": "below",
+  "shape_data": [
+    "Tag",
+    "Description",
+    "Size",
+    "Material",
+    "Service",
+    "Design pressure",
+    "Design temperature"
+  ]
+}

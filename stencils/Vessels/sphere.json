@@ -1,0 +1,37 @@
+{
+  "id": "pid/sphere",
+  "name": "Sphere",
+  "category": "Vessels",
+  "default_size": [
+    70,
+    82
+  ],
+  "connection_points": [
+    [
+      0.5,
+      0.03
+    ],
+    [
+      0.5,
+      0.83
+    ],
+    [
+      0.03,
+      0.43
+    ],
+    [
+      0.97,
+      0.43
+    ]
+  ],
+  "text": "below",
+  "shape_data": [
+    "Tag",
+    "Description",
+    "Size",
+    "Material",
+    "Service",
+    "Design pressure",
+    "Design temperature"
+  ]
+}

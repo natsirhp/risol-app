@@ -1,0 +1,36 @@
+{
+  "id": "blk/sink",
+  "name": "Product sink",
+  "category": "Process Blocks",
+  "default_size": [
+    60,
+    30
+  ],
+  "connection_points": [
+    [
+      0.0,
+      0.5
+    ]
+  ],
+  "text": "below",
+  "shape_data": [
+    "Tag",
+    "Description",
+    "Service"
+  ],
+  "ports": [
+    {
+      "id": "inlet",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Inlet",
+      "required": true
+    }
+  ],
+  "unit_op": {
+    "kind": "sink",
+    "catalog": "sink",
+    "params": []
+  },
+  "body_text": null
+}

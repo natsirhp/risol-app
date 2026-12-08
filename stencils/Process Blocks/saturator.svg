@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 100" width="50" height="100">
+  <title>Saturator</title>
+  <path id="body" d="M10 20 A15 10 0 0 1 40 20 V80 A15 10 0 0 1 10 80 Z" fill="none" stroke="currentColor"/>
+  <g fill="none" stroke="currentColor">
+    <path d="M10 35 H40 M10 65 H40 M10 35 L40 65 M40 35 L10 65"/>
+    <path d="M0 75 L10 75"/>
+    <path d="M50 25 L40 25"/>
+    <path d="M25 0 L25 10"/>
+    <path d="M25 100 L25 90"/>
+  </g>
+</svg>

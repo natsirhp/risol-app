@@ -1,0 +1,56 @@
+{
+  "id": "pid/fan-blower",
+  "name": "Fan / blower",
+  "category": "Equipment - General",
+  "default_size": [
+    56,
+    56
+  ],
+  "connection_points": [
+    [
+      0,
+      0.5
+    ],
+    [
+      1,
+      0.5
+    ]
+  ],
+  "text": "below",
+  "shape_data": [
+    "Tag",
+    "Description",
+    "Size",
+    "Material",
+    "Service",
+    "Design pressure",
+    "Design temperature"
+  ],
+  "ports": [
+    {
+      "id": "suction",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Suction"
+    },
+    {
+      "id": "discharge",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Discharge"
+    }
+  ],
+  "unit_op": {
+    "kind": "compressor",
+    "params": [
+      {
+        "name": "outlet_pressure",
+        "unit": "bar(g)"
+      },
+      {
+        "name": "efficiency",
+        "unit": "-"
+      }
+    ]
+  }
+}

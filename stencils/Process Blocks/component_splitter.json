@@ -1,0 +1,67 @@
+{
+  "id": "blk/component_splitter",
+  "name": "Component splitter",
+  "category": "Process Blocks",
+  "default_size": [
+    60,
+    60
+  ],
+  "connection_points": [
+    [
+      0.0,
+      0.5
+    ],
+    [
+      0.5,
+      0.0
+    ],
+    [
+      0.5,
+      1.0
+    ]
+  ],
+  "text": "below",
+  "shape_data": [
+    "Tag",
+    "Description",
+    "Service"
+  ],
+  "ports": [
+    {
+      "id": "inlet",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Inlet",
+      "required": true
+    },
+    {
+      "id": "outlet_a",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Outlet a",
+      "required": true
+    },
+    {
+      "id": "outlet_b",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Outlet b",
+      "required": true
+    }
+  ],
+  "unit_op": {
+    "kind": "splitter",
+    "catalog": "component_splitter",
+    "params": [
+      {
+        "name": "recovery",
+        "unit": ""
+      },
+      {
+        "name": "pressure_drop",
+        "unit": "Δbar"
+      }
+    ]
+  },
+  "body_text": null
+}

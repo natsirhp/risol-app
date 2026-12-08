@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="80" height="80">
+  <title>Tank (cone roof)</title>
+  <g fill="none" stroke="currentColor"><path d="M5 75 V25 L40 10 L75 25 V75 Z"/><path d="M5 25 H75" fill="none" stroke-dasharray="2 2"/></g>
+</svg>

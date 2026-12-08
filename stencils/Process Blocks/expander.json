@@ -1,0 +1,67 @@
+{
+  "id": "blk/expander",
+  "name": "Expander",
+  "category": "Process Blocks",
+  "default_size": [
+    60,
+    50
+  ],
+  "connection_points": [
+    [
+      0.0,
+      0.5
+    ],
+    [
+      1.0,
+      0.5
+    ],
+    [
+      0.5,
+      1.0
+    ]
+  ],
+  "text": "below",
+  "shape_data": [
+    "Tag",
+    "Description",
+    "Service"
+  ],
+  "ports": [
+    {
+      "id": "inlet",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Inlet",
+      "required": true
+    },
+    {
+      "id": "outlet",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Outlet",
+      "required": true
+    },
+    {
+      "id": "power",
+      "direction": "outlet",
+      "kind": "energy",
+      "label": "Power",
+      "required": true
+    }
+  ],
+  "unit_op": {
+    "kind": "expander",
+    "catalog": "expander",
+    "params": [
+      {
+        "name": "outlet_pressure",
+        "unit": "bar(a)"
+      },
+      {
+        "name": "isentropic_efficiency",
+        "unit": ""
+      }
+    ]
+  },
+  "body_text": null
+}

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 70 50" width="70" height="50">
+  <title>Reaction furnace / burner</title>
+  <path id="body" d="M10 10 H60 V40 H10 Z" fill="none" stroke="currentColor"/>
+  <g fill="none" stroke="currentColor">
+    <path d="M14 25 Q24 15 34 25 Q24 35 14 25 Z"/>
+    <path d="M0 18 L10 18"/>
+    <path d="M0 32 L10 32"/>
+    <path d="M70 25 L60 25"/>
+    <path d="M35 50 L35 40" stroke-dasharray="3 2"/>
+  </g>
+</svg>

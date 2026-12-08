@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 30" width="60" height="30">
+  <title>Solver (adjust)</title>
+  <path id="body" d="M10 5 H50 V25 H10 Z" fill="none" stroke="currentColor"/>
+  <g fill="none" stroke="currentColor">
+    <path d="M60 15 L50 15" stroke-dasharray="2 2"/>
+  </g>
+</svg>

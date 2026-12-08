@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 30" width="60" height="30">
+  <title>Product sink</title>
+  <path id="body" d="M10 5 H50 L60 15 L50 25 H10 Z" fill="none" stroke="currentColor"/>
+  <g fill="none" stroke="currentColor">
+    <path d="M0 15 L10 15"/>
+  </g>
+</svg>

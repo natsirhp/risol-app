@@ -1,0 +1,25 @@
+{
+  "id": "pid/agitator",
+  "name": "Agitator",
+  "category": "Equipment - General",
+  "default_size": [
+    40,
+    60
+  ],
+  "connection_points": [
+    [
+      0.5,
+      0
+    ]
+  ],
+  "text": "below",
+  "shape_data": [
+    "Tag",
+    "Description",
+    "Size",
+    "Material",
+    "Service",
+    "Design pressure",
+    "Design temperature"
+  ]
+}

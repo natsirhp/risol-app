@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 100" width="60" height="100">
+  <title>Hydrocracker</title>
+  <path id="body" d="M10 20 A20 10 0 0 1 50 20 V80 A20 10 0 0 1 10 80 Z" fill="none" stroke="currentColor"/>
+  <g fill="none" stroke="currentColor">
+    <path d="M10 32 H50 M10 40 H50 M10 68 H50"/>
+    <path d="M30 0 L30 10"/>
+    <path d="M0 30 L10 30"/>
+    <path d="M30 100 L30 90"/>
+    <path d="M60 30 L50 30"/>
+    <path d="M60 74 L50 74" stroke-dasharray="3 2"/>
+  </g>
+</svg>

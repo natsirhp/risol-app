@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 30" width="60" height="30">
+  <title>Feed source</title>
+  <path id="body" d="M0 5 H40 L50 15 L40 25 H0 Z" fill="none" stroke="currentColor"/>
+  <g fill="none" stroke="currentColor">
+    <path d="M60 15 L50 15"/>
+  </g>
+</svg>

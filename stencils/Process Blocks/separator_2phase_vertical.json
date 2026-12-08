@@ -1,0 +1,90 @@
+{
+  "id": "blk/separator_2phase_vertical",
+  "name": "Two-phase separator (vertical)",
+  "category": "Process Blocks",
+  "default_size": [
+    50,
+    110
+  ],
+  "connection_points": [
+    [
+      0.0,
+      0.455
+    ],
+    [
+      0.0,
+      0.564
+    ],
+    [
+      0.5,
+      0.0
+    ],
+    [
+      0.5,
+      1.0
+    ],
+    [
+      1.0,
+      0.745
+    ]
+  ],
+  "text": "below",
+  "shape_data": [
+    "Tag",
+    "Description",
+    "Service"
+  ],
+  "ports": [
+    {
+      "id": "inlet.1",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Inlet 1",
+      "required": true
+    },
+    {
+      "id": "inlet.2",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Inlet 2",
+      "required": false
+    },
+    {
+      "id": "vapour",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Vapour",
+      "required": true
+    },
+    {
+      "id": "liquid",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Liquid",
+      "required": true
+    },
+    {
+      "id": "duty",
+      "direction": "inlet",
+      "kind": "energy",
+      "label": "Duty",
+      "required": false
+    }
+  ],
+  "unit_op": {
+    "kind": "flash",
+    "catalog": "separator_2phase_vertical",
+    "params": [
+      {
+        "name": "pressure_drop",
+        "unit": "Δbar"
+      },
+      {
+        "name": "duty",
+        "unit": "kW",
+        "calculated": true
+      }
+    ]
+  },
+  "body_text": null
+}

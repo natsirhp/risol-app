@@ -1,0 +1,32 @@
+{
+  "id": "process/feed",
+  "name": "Feed (source)",
+  "category": "Process Blocks (legacy)",
+  "default_size": [
+    60,
+    40
+  ],
+  "connection_points": [
+    [
+      1,
+      0.5
+    ]
+  ],
+  "text": "center",
+  "shape_data": [
+    "Tag",
+    "Description"
+  ],
+  "ports": [
+    {
+      "id": "out",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Feed"
+    }
+  ],
+  "unit_op": {
+    "kind": "source",
+    "params": []
+  }
+}

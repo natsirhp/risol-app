@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 80" width="60" height="80">
+  <title>Stirred-tank reactor</title>
+  <path id="body" d="M10 20 A20 10 0 0 1 50 20 V60 A20 10 0 0 1 10 60 Z" fill="none" stroke="currentColor"/>
+  <g fill="none" stroke="currentColor">
+    <path d="M30 2 V46 M22 46 H38"/>
+    <path d="M0 30 L10 30"/>
+    <path d="M60 55 L50 55"/>
+    <path d="M30 80 L30 70" stroke-dasharray="3 2"/>
+  </g>
+</svg>

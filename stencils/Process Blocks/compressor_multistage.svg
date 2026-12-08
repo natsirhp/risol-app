@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 50" width="90" height="50">
+  <title>Multistage compressor</title>
+  <path id="body" d="M10 8 L40 14 V36 L10 42 Z M50 12 L80 17 V33 L50 38 Z" fill="none" stroke="currentColor"/>
+  <g fill="none" stroke="currentColor">
+    <path d="M40 25 H50 M25 39 V46 H65 V35.5"/>
+    <path d="M0 25 L10 25"/>
+    <path d="M90 25 L80 25"/>
+    <path d="M45 50 L45 46" stroke-dasharray="3 2"/>
+  </g>
+</svg>

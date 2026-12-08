@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 40" width="100" height="40">
+  <title>Plug-flow reactor</title>
+  <path id="body" d="M10 12 H90 V28 H10 Z" fill="none" stroke="currentColor"/>
+  <g fill="none" stroke="currentColor">
+    <path d="M20 28 L30 12 M35 28 L45 12 M50 28 L60 12 M65 28 L75 12"/>
+    <path d="M0 20 L10 20"/>
+    <path d="M100 20 L90 20"/>
+    <path d="M50 40 L50 28" stroke-dasharray="3 2"/>
+  </g>
+</svg>

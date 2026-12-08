@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40">
+  <title>Relief valve</title>
+  <path id="body" d="M12 32 H28 L20 20 Z M20 20 L32 12 V28 Z" fill="none" stroke="currentColor"/>
+  <g fill="none" stroke="currentColor">
+    <path d="M20 20 L16 16 L22 12 L16 8 L22 4"/>
+    <path d="M20 40 L20 32"/>
+    <path d="M40 20 L32 20"/>
+  </g>
+</svg>

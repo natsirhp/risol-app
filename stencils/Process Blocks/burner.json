@@ -1,0 +1,78 @@
+{
+  "id": "blk/burner",
+  "name": "Reaction furnace / burner",
+  "category": "Process Blocks",
+  "default_size": [
+    70,
+    50
+  ],
+  "connection_points": [
+    [
+      0.0,
+      0.36
+    ],
+    [
+      0.0,
+      0.64
+    ],
+    [
+      1.0,
+      0.5
+    ],
+    [
+      0.5,
+      1.0
+    ]
+  ],
+  "text": "below",
+  "shape_data": [
+    "Tag",
+    "Description",
+    "Service"
+  ],
+  "ports": [
+    {
+      "id": "fuel",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Fuel",
+      "required": true
+    },
+    {
+      "id": "air",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Air",
+      "required": true
+    },
+    {
+      "id": "flue",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Flue",
+      "required": true
+    },
+    {
+      "id": "duty",
+      "direction": "outlet",
+      "kind": "energy",
+      "label": "Duty",
+      "required": false
+    }
+  ],
+  "unit_op": {
+    "kind": "reactor",
+    "catalog": "burner",
+    "params": [
+      {
+        "name": "excess_air",
+        "unit": ""
+      },
+      {
+        "name": "reaction_set",
+        "unit": ""
+      }
+    ]
+  },
+  "body_text": null
+}

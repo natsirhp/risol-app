@@ -1,0 +1,78 @@
+{
+  "id": "blk/saturator",
+  "name": "Saturator",
+  "category": "Process Blocks",
+  "default_size": [
+    50,
+    100
+  ],
+  "connection_points": [
+    [
+      0.0,
+      0.75
+    ],
+    [
+      1.0,
+      0.25
+    ],
+    [
+      0.5,
+      0.0
+    ],
+    [
+      0.5,
+      1.0
+    ]
+  ],
+  "text": "below",
+  "shape_data": [
+    "Tag",
+    "Description",
+    "Service"
+  ],
+  "ports": [
+    {
+      "id": "gas_in",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Gas in",
+      "required": true
+    },
+    {
+      "id": "liquid_in",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Liquid in",
+      "required": false
+    },
+    {
+      "id": "gas_out",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Gas out",
+      "required": true
+    },
+    {
+      "id": "liquid_out",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Liquid out",
+      "required": false
+    }
+  ],
+  "unit_op": {
+    "kind": "generic",
+    "catalog": "saturator",
+    "params": [
+      {
+        "name": "outlet_temperature",
+        "unit": "°C"
+      },
+      {
+        "name": "approach",
+        "unit": "Δ°C"
+      }
+    ]
+  },
+  "body_text": null
+}

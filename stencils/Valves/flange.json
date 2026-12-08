@@ -1,0 +1,27 @@
+{
+  "id": "pid/flange",
+  "name": "Flange pair",
+  "category": "Valves and Fittings",
+  "default_size": [
+    12,
+    20
+  ],
+  "connection_points": [
+    [
+      0,
+      0.5
+    ],
+    [
+      1,
+      0.5
+    ]
+  ],
+  "text": "below",
+  "shape_data": [
+    "Tag",
+    "Size",
+    "Class",
+    "Material",
+    "Service"
+  ]
+}

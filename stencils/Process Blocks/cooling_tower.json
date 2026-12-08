@@ -1,0 +1,78 @@
+{
+  "id": "blk/cooling_tower",
+  "name": "Cooling tower",
+  "category": "Process Blocks",
+  "default_size": [
+    70,
+    80
+  ],
+  "connection_points": [
+    [
+      1.0,
+      0.438
+    ],
+    [
+      0.5,
+      1.0
+    ],
+    [
+      0.0,
+      0.75
+    ],
+    [
+      0.5,
+      0.0
+    ]
+  ],
+  "text": "below",
+  "shape_data": [
+    "Tag",
+    "Description",
+    "Service"
+  ],
+  "ports": [
+    {
+      "id": "hot_water",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Hot water",
+      "required": true
+    },
+    {
+      "id": "cold_water",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Cold water",
+      "required": true
+    },
+    {
+      "id": "air_in",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Air in",
+      "required": false
+    },
+    {
+      "id": "air_out",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Air out",
+      "required": false
+    }
+  ],
+  "unit_op": {
+    "kind": "generic",
+    "catalog": "cooling_tower",
+    "params": [
+      {
+        "name": "approach",
+        "unit": "Δ°C"
+      },
+      {
+        "name": "range",
+        "unit": "Δ°C"
+      }
+    ]
+  },
+  "body_text": null
+}

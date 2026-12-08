@@ -1,0 +1,100 @@
+{
+  "id": "pid/column",
+  "name": "Column with trays",
+  "category": "Vessels",
+  "default_size": [
+    50,
+    175
+  ],
+  "connection_points": [
+    [
+      0.5,
+      0.0357
+    ],
+    [
+      0.5,
+      0.9643
+    ],
+    [
+      0.125,
+      0.5
+    ],
+    [
+      0.875,
+      0.2
+    ],
+    [
+      0.875,
+      0.8
+    ],
+    [
+      0.125,
+      0.8
+    ]
+  ],
+  "text": "below",
+  "shape_data": [
+    "Tag",
+    "Description",
+    "Size",
+    "Material",
+    "Service",
+    "Design pressure",
+    "Design temperature"
+  ],
+  "ports": [
+    {
+      "id": "overhead",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Overhead"
+    },
+    {
+      "id": "bottoms",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Bottoms"
+    },
+    {
+      "id": "feed",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Feed"
+    },
+    {
+      "id": "reflux",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Reflux"
+    },
+    {
+      "id": "boilup",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Boil-up"
+    },
+    {
+      "id": "draw",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Draw"
+    }
+  ],
+  "unit_op": {
+    "kind": "column",
+    "params": [
+      {
+        "name": "stages",
+        "unit": "-"
+      },
+      {
+        "name": "reflux_ratio",
+        "unit": "-"
+      },
+      {
+        "name": "pressure",
+        "unit": "bar(a)"
+      }
+    ]
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "id": "pid/psv",
+  "name": "Pressure safety valve (PSV)",
+  "category": "Valves and Fittings",
+  "default_size": [
+    34,
+    40
+  ],
+  "connection_points": [
+    [
+      0.5,
+      1
+    ],
+    [
+      1,
+      0.6
+    ]
+  ],
+  "text": "below",
+  "shape_data": [
+    "Tag",
+    "Size",
+    "Class",
+    "Material",
+    "Service"
+  ],
+  "ports": [
+    {
+      "id": "in",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "In"
+    },
+    {
+      "id": "out",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Out"
+    }
+  ],
+  "unit_op": {
+    "kind": "valve",
+    "params": [
+      {
+        "name": "outlet_pressure",
+        "unit": "bar(g)"
+      },
+      {
+        "name": "pressure_drop",
+        "unit": "delta_bar"
+      }
+    ]
+  }
+}

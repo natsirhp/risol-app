@@ -1,0 +1,74 @@
+{
+  "id": "blk/sulfur_condenser",
+  "name": "Sulfur condenser",
+  "category": "Process Blocks",
+  "default_size": [
+    80,
+    50
+  ],
+  "connection_points": [
+    [
+      0.0,
+      0.5
+    ],
+    [
+      1.0,
+      0.5
+    ],
+    [
+      0.75,
+      1.0
+    ],
+    [
+      0.312,
+      0.0
+    ]
+  ],
+  "text": "below",
+  "shape_data": [
+    "Tag",
+    "Description",
+    "Service"
+  ],
+  "ports": [
+    {
+      "id": "inlet",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Inlet",
+      "required": true
+    },
+    {
+      "id": "vapour",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Vapour",
+      "required": true
+    },
+    {
+      "id": "liquid_sulfur",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Liquid sulfur",
+      "required": true
+    },
+    {
+      "id": "duty",
+      "direction": "inlet",
+      "kind": "energy",
+      "label": "Duty",
+      "required": true
+    }
+  ],
+  "unit_op": {
+    "kind": "cooler",
+    "catalog": "sulfur_condenser",
+    "params": [
+      {
+        "name": "outlet_temperature",
+        "unit": "°C"
+      }
+    ]
+  },
+  "body_text": "S"
+}

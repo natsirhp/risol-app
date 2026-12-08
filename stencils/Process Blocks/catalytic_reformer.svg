@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 70" width="100" height="70">
+  <title>Catalytic reformer</title>
+  <path id="body" d="M10 20 A8 6 0 0 1 26 20 V50 A8 6 0 0 1 10 50 Z M42 20 A8 6 0 0 1 58 20 V50 A8 6 0 0 1 42 50 Z M74 20 A8 6 0 0 1 90 20 V50 A8 6 0 0 1 74 50 Z" fill="none" stroke="currentColor"/>
+  <g fill="none" stroke="currentColor">
+    <path d="M26 35 H42 M58 35 H74"/>
+    <path d="M0 35 L10 35"/>
+    <path d="M82 0 L82 14"/>
+    <path d="M100 45 L90 45"/>
+    <path d="M50 70 L50 56" stroke-dasharray="3 2"/>
+  </g>
+</svg>

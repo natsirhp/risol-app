@@ -1,0 +1,29 @@
+{
+  "id": "pid/filter",
+  "name": "Filter",
+  "category": "Equipment - General",
+  "default_size": [
+    40,
+    70
+  ],
+  "connection_points": [
+    [
+      0,
+      0.257
+    ],
+    [
+      1,
+      0.743
+    ]
+  ],
+  "text": "below",
+  "shape_data": [
+    "Tag",
+    "Description",
+    "Size",
+    "Material",
+    "Service",
+    "Design pressure",
+    "Design temperature"
+  ]
+}

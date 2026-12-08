@@ -1,0 +1,80 @@
+{
+  "id": "pid/double-pipe",
+  "name": "Double pipe exchanger",
+  "category": "Heat Exchangers",
+  "default_size": [
+    120,
+    46
+  ],
+  "connection_points": [
+    [
+      0,
+      0.375
+    ],
+    [
+      0,
+      0.625
+    ],
+    [
+      0.2,
+      0
+    ],
+    [
+      0.2,
+      1
+    ]
+  ],
+  "text": "below",
+  "shape_data": [
+    "Tag",
+    "Description",
+    "Size",
+    "Material",
+    "Service",
+    "Design pressure",
+    "Design temperature"
+  ],
+  "ports": [
+    {
+      "id": "hot_in",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Hot in"
+    },
+    {
+      "id": "hot_out",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Hot out"
+    },
+    {
+      "id": "cold_in",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Cold in"
+    },
+    {
+      "id": "cold_out",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Cold out"
+    }
+  ],
+  "unit_op": {
+    "kind": "heat_exchanger",
+    "params": [
+      {
+        "name": "duty",
+        "unit": "kW"
+      },
+      {
+        "name": "pressure_drop_hot",
+        "unit": "delta_bar"
+      },
+      {
+        "name": "pressure_drop_cold",
+        "unit": "delta_bar"
+      }
+    ]
+  }
+}

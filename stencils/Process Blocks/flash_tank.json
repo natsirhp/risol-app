@@ -1,0 +1,74 @@
+{
+  "id": "blk/flash_tank",
+  "name": "Flash drum",
+  "category": "Process Blocks",
+  "default_size": [
+    50,
+    90
+  ],
+  "connection_points": [
+    [
+      0.0,
+      0.444
+    ],
+    [
+      0.5,
+      0.0
+    ],
+    [
+      0.5,
+      1.0
+    ],
+    [
+      1.0,
+      0.722
+    ]
+  ],
+  "text": "below",
+  "shape_data": [
+    "Tag",
+    "Description",
+    "Service"
+  ],
+  "ports": [
+    {
+      "id": "inlet",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Inlet",
+      "required": true
+    },
+    {
+      "id": "vapour",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Vapour",
+      "required": true
+    },
+    {
+      "id": "liquid",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Liquid",
+      "required": true
+    },
+    {
+      "id": "duty",
+      "direction": "inlet",
+      "kind": "energy",
+      "label": "Duty",
+      "required": false
+    }
+  ],
+  "unit_op": {
+    "kind": "flash",
+    "catalog": "flash_tank",
+    "params": [
+      {
+        "name": "pressure",
+        "unit": "bar(a)"
+      }
+    ]
+  },
+  "body_text": null
+}

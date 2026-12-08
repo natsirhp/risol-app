@@ -1,0 +1,29 @@
+{
+  "id": "pid/cooling-tower",
+  "name": "Cooling tower",
+  "category": "Equipment - General",
+  "default_size": [
+    70,
+    90
+  ],
+  "connection_points": [
+    [
+      0,
+      0.4
+    ],
+    [
+      0.5,
+      1
+    ]
+  ],
+  "text": "below",
+  "shape_data": [
+    "Tag",
+    "Description",
+    "Size",
+    "Material",
+    "Service",
+    "Design pressure",
+    "Design temperature"
+  ]
+}

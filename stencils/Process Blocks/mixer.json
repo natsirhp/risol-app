@@ -1,0 +1,74 @@
+{
+  "id": "blk/mixer",
+  "name": "Mixer",
+  "category": "Process Blocks",
+  "default_size": [
+    40,
+    60
+  ],
+  "connection_points": [
+    [
+      0.0,
+      0.25
+    ],
+    [
+      0.0,
+      0.5
+    ],
+    [
+      0.0,
+      0.75
+    ],
+    [
+      1.0,
+      0.5
+    ]
+  ],
+  "text": "below",
+  "shape_data": [
+    "Tag",
+    "Description",
+    "Service"
+  ],
+  "ports": [
+    {
+      "id": "inlet.1",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Inlet 1",
+      "required": true
+    },
+    {
+      "id": "inlet.2",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Inlet 2",
+      "required": false
+    },
+    {
+      "id": "inlet.3",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Inlet 3",
+      "required": false
+    },
+    {
+      "id": "outlet",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Outlet",
+      "required": true
+    }
+  ],
+  "unit_op": {
+    "kind": "mixer",
+    "catalog": "mixer",
+    "params": [
+      {
+        "name": "pressure_drop",
+        "unit": "Δbar"
+      }
+    ]
+  },
+  "body_text": null
+}

@@ -1,0 +1,79 @@
+{
+  "id": "blk/reactor_cstr",
+  "name": "Stirred-tank reactor",
+  "category": "Process Blocks",
+  "default_size": [
+    60,
+    80
+  ],
+  "connection_points": [
+    [
+      0.0,
+      0.375
+    ],
+    [
+      1.0,
+      0.688
+    ],
+    [
+      0.5,
+      1.0
+    ]
+  ],
+  "text": "below",
+  "shape_data": [
+    "Tag",
+    "Description",
+    "Service"
+  ],
+  "ports": [
+    {
+      "id": "inlet",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Inlet",
+      "required": true
+    },
+    {
+      "id": "outlet",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Outlet",
+      "required": true
+    },
+    {
+      "id": "duty",
+      "direction": "inlet",
+      "kind": "energy",
+      "label": "Duty",
+      "required": false
+    }
+  ],
+  "unit_op": {
+    "kind": "reactor",
+    "catalog": "reactor_cstr",
+    "params": [
+      {
+        "name": "volume",
+        "unit": "m³"
+      },
+      {
+        "name": "temperature",
+        "unit": "°C"
+      },
+      {
+        "name": "duty",
+        "unit": "kW"
+      },
+      {
+        "name": "pressure_drop",
+        "unit": "Δbar"
+      },
+      {
+        "name": "reaction_set",
+        "unit": ""
+      }
+    ]
+  },
+  "body_text": null
+}

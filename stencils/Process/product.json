@@ -1,0 +1,32 @@
+{
+  "id": "process/product",
+  "name": "Product (sink)",
+  "category": "Process Blocks (legacy)",
+  "default_size": [
+    60,
+    40
+  ],
+  "connection_points": [
+    [
+      0,
+      0.5
+    ]
+  ],
+  "text": "center",
+  "shape_data": [
+    "Tag",
+    "Description"
+  ],
+  "ports": [
+    {
+      "id": "in",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Product"
+    }
+  ],
+  "unit_op": {
+    "kind": "sink",
+    "params": []
+  }
+}

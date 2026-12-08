@@ -1,0 +1,56 @@
+{
+  "id": "blk/storage_tank",
+  "name": "Storage tank",
+  "category": "Process Blocks",
+  "default_size": [
+    70,
+    70
+  ],
+  "connection_points": [
+    [
+      0.0,
+      0.429
+    ],
+    [
+      1.0,
+      0.786
+    ]
+  ],
+  "text": "below",
+  "shape_data": [
+    "Tag",
+    "Description",
+    "Service"
+  ],
+  "ports": [
+    {
+      "id": "inlet",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Inlet",
+      "required": false
+    },
+    {
+      "id": "outlet",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Outlet",
+      "required": false
+    }
+  ],
+  "unit_op": {
+    "kind": "generic",
+    "catalog": "storage_tank",
+    "params": [
+      {
+        "name": "volume",
+        "unit": "m³"
+      },
+      {
+        "name": "level",
+        "unit": ""
+      }
+    ]
+  },
+  "body_text": null
+}

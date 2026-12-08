@@ -1,0 +1,85 @@
+{
+  "id": "blk/separator_2phase_horizontal",
+  "name": "Two-phase separator (horizontal)",
+  "category": "Process Blocks",
+  "default_size": [
+    110,
+    50
+  ],
+  "connection_points": [
+    [
+      0.0,
+      0.5
+    ],
+    [
+      0.273,
+      0.0
+    ],
+    [
+      0.773,
+      0.0
+    ],
+    [
+      0.773,
+      1.0
+    ],
+    [
+      0.273,
+      1.0
+    ]
+  ],
+  "text": "below",
+  "shape_data": [
+    "Tag",
+    "Description",
+    "Service"
+  ],
+  "ports": [
+    {
+      "id": "inlet.1",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Inlet 1",
+      "required": true
+    },
+    {
+      "id": "inlet.2",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Inlet 2",
+      "required": false
+    },
+    {
+      "id": "vapour",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Vapour",
+      "required": true
+    },
+    {
+      "id": "liquid",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Liquid",
+      "required": true
+    },
+    {
+      "id": "duty",
+      "direction": "inlet",
+      "kind": "energy",
+      "label": "Duty",
+      "required": false
+    }
+  ],
+  "unit_op": {
+    "kind": "flash",
+    "catalog": "separator_2phase_horizontal",
+    "params": [
+      {
+        "name": "pressure_drop",
+        "unit": "Δbar"
+      }
+    ]
+  },
+  "body_text": null
+}

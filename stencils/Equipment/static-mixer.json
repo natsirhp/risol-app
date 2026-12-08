@@ -1,0 +1,29 @@
+{
+  "id": "pid/static-mixer",
+  "name": "Static mixer",
+  "category": "Equipment - General",
+  "default_size": [
+    60,
+    30
+  ],
+  "connection_points": [
+    [
+      0,
+      0.5
+    ],
+    [
+      1,
+      0.5
+    ]
+  ],
+  "text": "below",
+  "shape_data": [
+    "Tag",
+    "Description",
+    "Size",
+    "Material",
+    "Service",
+    "Design pressure",
+    "Design temperature"
+  ]
+}

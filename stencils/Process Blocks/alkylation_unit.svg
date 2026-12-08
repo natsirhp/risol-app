@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 60" width="80" height="60">
+  <title>Alkylation unit</title>
+  <path id="body" d="M10 10 H70 V50 H10 Z" fill="none" stroke="currentColor"/>
+  <g fill="none" stroke="currentColor">
+    <path d="M25 42 H55 M25 38 V46 M55 38 V46"/>
+    <path d="M0 22 L10 22"/>
+    <path d="M0 38 L10 38"/>
+    <path d="M80 30 L70 30"/>
+    <path d="M40 60 L40 50"/>
+    <path d="M40 0 L40 10" stroke-dasharray="3 2"/>
+  </g>
+</svg>

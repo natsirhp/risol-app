@@ -1,0 +1,67 @@
+{
+  "id": "blk/ejector",
+  "name": "Ejector",
+  "category": "Process Blocks",
+  "default_size": [
+    80,
+    40
+  ],
+  "connection_points": [
+    [
+      0.0,
+      0.5
+    ],
+    [
+      0.375,
+      1.0
+    ],
+    [
+      1.0,
+      0.5
+    ]
+  ],
+  "text": "below",
+  "shape_data": [
+    "Tag",
+    "Description",
+    "Service"
+  ],
+  "ports": [
+    {
+      "id": "motive",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Motive",
+      "required": true
+    },
+    {
+      "id": "suction",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Suction",
+      "required": true
+    },
+    {
+      "id": "discharge",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Discharge",
+      "required": true
+    }
+  ],
+  "unit_op": {
+    "kind": "generic",
+    "catalog": "ejector",
+    "params": [
+      {
+        "name": "discharge_pressure",
+        "unit": "bar(a)"
+      },
+      {
+        "name": "efficiency",
+        "unit": ""
+      }
+    ]
+  },
+  "body_text": null
+}

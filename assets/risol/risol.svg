@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- RiSol application icon (original artwork): a flask of orange liquid on a green tile.
+     Palette: spec 10.5 (green 1F6F43, blue 1D4F91, orange B54708 family). -->
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2F9560"/>
+      <stop offset="1" stop-color="#1A5C38"/>
+    </linearGradient>
+    <linearGradient id="liquid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F59A3C"/>
+      <stop offset="1" stop-color="#D4560F"/>
+    </linearGradient>
+    <clipPath id="glass">
+      <path d="M106 58 H150 V114 L202 190 Q214 210 190 212 H66 Q42 210 54 190 L106 114 Z"/>
+    </clipPath>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="54" fill="url(#tile)"/>
+  <rect x="8" y="8" width="240" height="240" rx="54" fill="none" stroke="#0F3D24" stroke-width="4" opacity="0.55"/>
+  <!-- flask -->
+  <path d="M106 58 H150 V114 L202 190 Q214 210 190 212 H66 Q42 210 54 190 L106 114 Z" fill="#F6FAF7"/>
+  <g clip-path="url(#glass)">
+    <path d="M30 156 Q60 140 92 156 T156 156 T226 156 V230 H30 Z" fill="url(#liquid)"/>
+    <circle cx="104" cy="186" r="9" fill="#FFE2BD" opacity="0.9"/>
+    <circle cx="140" cy="172" r="6" fill="#FFE2BD" opacity="0.9"/>
+    <circle cx="160" cy="194" r="8" fill="#FFE2BD" opacity="0.9"/>
+  </g>
+  <path d="M106 58 H150 V114 L202 190 Q214 210 190 212 H66 Q42 210 54 190 L106 114 Z" fill="none" stroke="#0F3D24" stroke-width="5" stroke-linejoin="round"/>
+  <!-- rim and flow tick marks -->
+  <rect x="94" y="44" width="68" height="18" rx="9" fill="#1D4F91" stroke="#0F3D24" stroke-width="4"/>
+  <path d="M170 82 H186 M170 96 H180" stroke="#BFD9F7" stroke-width="7" stroke-linecap="round"/>
+</svg>

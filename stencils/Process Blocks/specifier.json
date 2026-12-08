@@ -1,0 +1,45 @@
+{
+  "id": "blk/specifier",
+  "name": "Specifier",
+  "category": "Process Blocks",
+  "default_size": [
+    60,
+    30
+  ],
+  "connection_points": [
+    [
+      0.0,
+      0.5
+    ]
+  ],
+  "text": "below",
+  "shape_data": [
+    "Tag",
+    "Description",
+    "Service"
+  ],
+  "ports": [
+    {
+      "id": "calculated",
+      "direction": "inlet",
+      "kind": "signal",
+      "label": "Calculated",
+      "required": true
+    }
+  ],
+  "unit_op": {
+    "kind": "adjust",
+    "catalog": "specifier",
+    "params": [
+      {
+        "name": "target_value",
+        "unit": ""
+      },
+      {
+        "name": "expression",
+        "unit": ""
+      }
+    ]
+  },
+  "body_text": "SPEC"
+}

@@ -1,0 +1,75 @@
+{
+  "id": "blk/pipe_segment",
+  "name": "Pipe segment",
+  "category": "Process Blocks",
+  "default_size": [
+    80,
+    20
+  ],
+  "connection_points": [
+    [
+      0.0,
+      0.5
+    ],
+    [
+      1.0,
+      0.5
+    ],
+    [
+      0.5,
+      1.0
+    ]
+  ],
+  "text": "below",
+  "shape_data": [
+    "Tag",
+    "Description",
+    "Service"
+  ],
+  "ports": [
+    {
+      "id": "inlet",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Inlet",
+      "required": true
+    },
+    {
+      "id": "outlet",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Outlet",
+      "required": true
+    },
+    {
+      "id": "duty",
+      "direction": "inlet",
+      "kind": "energy",
+      "label": "Duty",
+      "required": false
+    }
+  ],
+  "unit_op": {
+    "kind": "generic",
+    "catalog": "pipe_segment",
+    "params": [
+      {
+        "name": "length",
+        "unit": "mm"
+      },
+      {
+        "name": "diameter",
+        "unit": "mm"
+      },
+      {
+        "name": "roughness",
+        "unit": "mm"
+      },
+      {
+        "name": "heat_transfer",
+        "unit": "W/(m²·K)"
+      }
+    ]
+  },
+  "body_text": null
+}

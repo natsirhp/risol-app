@@ -1,0 +1,31 @@
+{
+  "id": "pid/three-way-valve",
+  "name": "Three-way valve",
+  "category": "Valves and Fittings",
+  "default_size": [
+    40,
+    34
+  ],
+  "connection_points": [
+    [
+      0,
+      0.3
+    ],
+    [
+      1,
+      0.3
+    ],
+    [
+      0.5,
+      1
+    ]
+  ],
+  "text": "below",
+  "shape_data": [
+    "Tag",
+    "Size",
+    "Class",
+    "Material",
+    "Service"
+  ]
+}

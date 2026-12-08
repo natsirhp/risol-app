@@ -1,0 +1,90 @@
+{
+  "id": "pid/kettle-reboiler",
+  "name": "Kettle reboiler",
+  "category": "Heat Exchangers",
+  "default_size": [
+    140,
+    70
+  ],
+  "connection_points": [
+    [
+      0.083,
+      0.167
+    ],
+    [
+      0.083,
+      1
+    ],
+    [
+      0.667,
+      0
+    ],
+    [
+      0.833,
+      1
+    ],
+    [
+      0.5,
+      1
+    ]
+  ],
+  "text": "below",
+  "shape_data": [
+    "Tag",
+    "Description",
+    "Size",
+    "Material",
+    "Service",
+    "Design pressure",
+    "Design temperature"
+  ],
+  "ports": [
+    {
+      "id": "steam_in",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Steam in"
+    },
+    {
+      "id": "condensate_out",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Condensate"
+    },
+    {
+      "id": "vapour_out",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Vapour"
+    },
+    {
+      "id": "liquid_in",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Liquid in"
+    },
+    {
+      "id": "liquid_out",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Liquid out"
+    }
+  ],
+  "unit_op": {
+    "kind": "heat_exchanger",
+    "params": [
+      {
+        "name": "duty",
+        "unit": "kW"
+      },
+      {
+        "name": "pressure_drop_hot",
+        "unit": "delta_bar"
+      },
+      {
+        "name": "pressure_drop_cold",
+        "unit": "delta_bar"
+      }
+    ]
+  }
+}

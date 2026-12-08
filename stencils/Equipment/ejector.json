@@ -1,0 +1,33 @@
+{
+  "id": "pid/ejector",
+  "name": "Ejector",
+  "category": "Equipment - General",
+  "default_size": [
+    80,
+    40
+  ],
+  "connection_points": [
+    [
+      0,
+      0.5
+    ],
+    [
+      0.45,
+      1
+    ],
+    [
+      1,
+      0.5
+    ]
+  ],
+  "text": "below",
+  "shape_data": [
+    "Tag",
+    "Description",
+    "Size",
+    "Material",
+    "Service",
+    "Design pressure",
+    "Design temperature"
+  ]
+}

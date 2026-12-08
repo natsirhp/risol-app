@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 70" width="50" height="70">
+  <title>Filter</title>
+  <path id="body" d="M10 10 H40 V60 H10 Z" fill="none" stroke="currentColor"/>
+  <g fill="none" stroke="currentColor">
+    <path d="M25 14 V56" stroke-dasharray="3 2"/>
+    <path d="M0 20 L10 20"/>
+    <path d="M50 50 L40 50"/>
+    <path d="M25 70 L25 60"/>
+  </g>
+</svg>

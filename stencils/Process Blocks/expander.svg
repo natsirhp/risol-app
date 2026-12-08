@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 50" width="60" height="50">
+  <title>Expander</title>
+  <path id="body" d="M10 16 L50 8 V42 L10 34 Z" fill="none" stroke="currentColor"/>
+  <g fill="none" stroke="currentColor">
+    <path d="M0 25 L10 25"/>
+    <path d="M60 25 L50 25"/>
+    <path d="M30 50 L30 38" stroke-dasharray="3 2"/>
+  </g>
+</svg>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 50" width="80" height="50">
+  <title>Sulfur condenser</title>
+  <path id="body" d="M15 10 H65 A10 15 0 0 1 65 40 H15 A10 15 0 0 1 15 10 Z" fill="none" stroke="currentColor"/>
+  <g fill="none" stroke="currentColor">
+    <path d="M5 25 H75"/>
+    <path d="M0 25 L5 25"/>
+    <path d="M80 25 L75 25"/>
+    <path d="M60 50 L60 40"/>
+    <path d="M25 0 L25 10" stroke-dasharray="3 2"/>
+  </g>
+</svg>

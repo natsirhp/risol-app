@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 50" width="80" height="50">
+  <title>Heat exchanger (two-sided)</title>
+  <path id="body" d="M12 15 H32 L42 5 H62 A8 20 0 0 1 62 45 H42 L32 35 H12 Z" fill="none" stroke="currentColor"/>
+  <g fill="none" stroke="currentColor">
+    <path d="M12 25 H70 M54 45 V33"/>
+    <path d="M0 25 L12 25"/>
+    <path d="M80 25 L70 25"/>
+    <path d="M60 50 L60 45"/>
+    <path d="M20 0 L20 15"/>
+    <path d="M40 50 L40 43" stroke-dasharray="3 2"/>
+  </g>
+</svg>

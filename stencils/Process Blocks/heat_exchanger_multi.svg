@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 70 90" width="70" height="90">
+  <title>Multi-stream exchanger</title>
+  <path id="body" d="M10 10 H60 V80 H10 Z" fill="none" stroke="currentColor"/>
+  <g fill="none" stroke="currentColor">
+    <path d="M10 30 H60 M10 50 H60"/>
+    <path d="M0 20 L10 20"/>
+    <path d="M70 20 L60 20"/>
+    <path d="M70 40 L60 40"/>
+    <path d="M0 40 L10 40"/>
+    <path d="M0 65 L10 65"/>
+    <path d="M70 65 L60 65"/>
+    <path d="M35 90 L35 80" stroke-dasharray="3 2"/>
+  </g>
+</svg>

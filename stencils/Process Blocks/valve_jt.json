@@ -1,0 +1,56 @@
+{
+  "id": "blk/valve_jt",
+  "name": "Pressure-drop valve",
+  "category": "Process Blocks",
+  "default_size": [
+    40,
+    30
+  ],
+  "connection_points": [
+    [
+      0.0,
+      0.5
+    ],
+    [
+      1.0,
+      0.5
+    ]
+  ],
+  "text": "below",
+  "shape_data": [
+    "Tag",
+    "Description",
+    "Service"
+  ],
+  "ports": [
+    {
+      "id": "inlet",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Inlet",
+      "required": true
+    },
+    {
+      "id": "outlet",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Outlet",
+      "required": true
+    }
+  ],
+  "unit_op": {
+    "kind": "valve",
+    "catalog": "valve_jt",
+    "params": [
+      {
+        "name": "outlet_pressure",
+        "unit": "bar(a)"
+      },
+      {
+        "name": "pressure_drop",
+        "unit": "Δbar"
+      }
+    ]
+  },
+  "body_text": null
+}

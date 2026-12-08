@@ -1,0 +1,92 @@
+{
+  "id": "blk/delayed_coker",
+  "name": "Delayed coker",
+  "category": "Process Blocks",
+  "default_size": [
+    80,
+    100
+  ],
+  "connection_points": [
+    [
+      0.275,
+      1.0
+    ],
+    [
+      0.5,
+      0.0
+    ],
+    [
+      0.725,
+      1.0
+    ],
+    [
+      1.0,
+      0.5
+    ]
+  ],
+  "text": "below",
+  "shape_data": [
+    "Tag",
+    "Description",
+    "Service"
+  ],
+  "ports": [
+    {
+      "id": "feed",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Feed",
+      "required": true
+    },
+    {
+      "id": "vapour",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Vapour",
+      "required": true
+    },
+    {
+      "id": "liquid",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Liquid",
+      "required": true
+    },
+    {
+      "id": "duty",
+      "direction": "inlet",
+      "kind": "energy",
+      "label": "Duty",
+      "required": true
+    }
+  ],
+  "unit_op": {
+    "kind": "reactor",
+    "catalog": "delayed_coker",
+    "params": [
+      {
+        "name": "furnace_outlet_temperature",
+        "unit": "°C"
+      },
+      {
+        "name": "recycle_ratio",
+        "unit": ""
+      },
+      {
+        "name": "drum_pressure",
+        "unit": "bar(a)"
+      },
+      {
+        "name": "coke_yield",
+        "unit": "",
+        "calculated": true
+      },
+      {
+        "name": "drum_outage",
+        "unit": "mm",
+        "calculated": true
+      }
+    ]
+  },
+  "body_text": null
+}

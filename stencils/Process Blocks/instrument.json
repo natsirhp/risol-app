@@ -1,0 +1,45 @@
+{
+  "id": "blk/instrument",
+  "name": "Instrument",
+  "category": "Process Blocks",
+  "default_size": [
+    30,
+    30
+  ],
+  "connection_points": [
+    [
+      0.5,
+      1.0
+    ]
+  ],
+  "text": "below",
+  "shape_data": [
+    "Tag",
+    "Description",
+    "Service"
+  ],
+  "ports": [
+    {
+      "id": "signal",
+      "direction": "inlet",
+      "kind": "signal",
+      "label": "Signal",
+      "required": false
+    }
+  ],
+  "unit_op": {
+    "kind": "generic",
+    "catalog": "instrument",
+    "params": [
+      {
+        "name": "tag",
+        "unit": ""
+      },
+      {
+        "name": "function",
+        "unit": ""
+      }
+    ]
+  },
+  "body_text": null
+}

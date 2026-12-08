@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60" width="60" height="60">
+  <title>Component splitter</title>
+  <path id="body" d="M10 10 H50 V50 H10 Z" fill="none" stroke="currentColor"/>
+  <g fill="none" stroke="currentColor">
+    <path d="M14 30 H46" stroke-dasharray="4 2"/>
+    <path d="M0 30 L10 30"/>
+    <path d="M30 0 L30 10"/>
+    <path d="M30 60 L30 50"/>
+  </g>
+</svg>

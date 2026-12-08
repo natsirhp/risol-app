@@ -1,0 +1,80 @@
+{
+  "id": "pid/condenser",
+  "name": "Condenser",
+  "category": "Heat Exchangers",
+  "default_size": [
+    140,
+    46
+  ],
+  "connection_points": [
+    [
+      0.5,
+      0
+    ],
+    [
+      0.5,
+      1
+    ],
+    [
+      0.05,
+      0
+    ],
+    [
+      0.05,
+      1
+    ]
+  ],
+  "text": "below",
+  "shape_data": [
+    "Tag",
+    "Description",
+    "Size",
+    "Material",
+    "Service",
+    "Design pressure",
+    "Design temperature"
+  ],
+  "ports": [
+    {
+      "id": "vapour_in",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Vapour in"
+    },
+    {
+      "id": "condensate_out",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Condensate"
+    },
+    {
+      "id": "coolant_out",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Coolant out"
+    },
+    {
+      "id": "coolant_in",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Coolant in"
+    }
+  ],
+  "unit_op": {
+    "kind": "heat_exchanger",
+    "params": [
+      {
+        "name": "duty",
+        "unit": "kW"
+      },
+      {
+        "name": "pressure_drop_hot",
+        "unit": "delta_bar"
+      },
+      {
+        "name": "pressure_drop_cold",
+        "unit": "delta_bar"
+      }
+    ]
+  }
+}
