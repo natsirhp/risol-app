@@ -66,9 +66,30 @@ fn block_name(s: &Shape) -> String {
     let tag = s.tag();
     let kind = s.unit_op.as_ref().map(|o| o.kind.label()).unwrap_or("Block");
     if tag.is_empty() {
-        format!("{kind} (id {})", s.id.0)
+        // R31: no internal ids in messages; the issue selects the block when clicked
+        format!("{kind} (no tag)")
     } else {
         format!("{kind} {tag}")
+    }
+}
+
+/// R31: a parameter name as words ("outlet_pressure" -> "outlet pressure", "ua" -> "UA").
+pub fn spec_words(name: &str) -> String {
+    match name {
+        "ua" => "UA".into(),
+        "lhsv" => "LHSV".into(),
+        _ => name.replace('_', " "),
+    }
+}
+
+/// R31: "a, b or c" in words; a long list names the first three and says how many more there are.
+fn spec_choice(alternatives: &[&str]) -> String {
+    let words: Vec<String> = alternatives.iter().map(|a| spec_words(a)).collect();
+    match words.len() {
+        0 => String::new(),
+        1 => words[0].clone(),
+        n if n <= 4 => format!("{} or {}", words[..n - 1].join(", "), words[n - 1]),
+        n => format!("{} or one of {} more (see the block's Shape Data)", words[..3].join(", "), n - 3),
     }
 }
 
@@ -299,7 +320,7 @@ pub fn check_flowsheet(doc: &Document, page: Option<usize>) -> Vec<Issue> {
                     .filter(|a| op.is_specified(a) || outlet_stream_spec_for_param(p, s.id, a).is_some())
                     .collect();
                 if given.is_empty() {
-                    let list = alternatives.join(" or ");
+                    let list = spec_choice(alternatives);
                     issue(Severity::Error, IssueKind::MissingSpec, s.id, pi, format!("{name}: specify {list}."));
                 } else if alternatives.len() > 1 && given.len() > 1 {
                     issue(
@@ -319,25 +340,25 @@ pub fn check_flowsheet(doc: &Document, page: Option<usize>) -> Vec<Issue> {
                 match cat {
                     "reactor_conversion" => {
                         if !has_rxn {
-                            issue(Severity::Error, IssueKind::MissingSpec, s.id, pi, format!("{name}: specify reaction_set."));
+                            issue(Severity::Error, IssueKind::MissingSpec, s.id, pi, format!("{name}: specify a reaction set."));
                         } else if !op.is_specified("conversion") && !rxn_text.contains("conversion") && !doc.reaction_sets.contains_key(rxn_text.trim()) {
-                            issue(Severity::Error, IssueKind::MissingSpec, s.id, pi, format!("{name}: specify conversion (or include per-reaction conversion in reaction_set)."));
+                            issue(Severity::Error, IssueKind::MissingSpec, s.id, pi, format!("{name}: specify conversion (or a conversion for each reaction in the reaction set)."));
                         }
                     }
                     "reactor_equilibrium" => {
                         if !has_rxn {
-                            issue(Severity::Error, IssueKind::MissingSpec, s.id, pi, format!("{name}: specify reaction_set."));
+                            issue(Severity::Error, IssueKind::MissingSpec, s.id, pi, format!("{name}: specify a reaction set."));
                         }
                     }
                     "reactor_gibbs" => {} // Gibbs minimisation only needs component list + elemental formulas
                     "reactor_cstr" | "reactor_pfr" => {
                         if !has_rxn {
-                            issue(Severity::Error, IssueKind::MissingSpec, s.id, pi, format!("{name}: specify reaction_set with kinetic parameters (A, Ea)."));
+                            issue(Severity::Error, IssueKind::MissingSpec, s.id, pi, format!("{name}: specify a reaction set with kinetic parameters (A, Ea)."));
                         } else if !op.is_specified("A") && !op.is_specified("pre_exponential") && !rxn_text.contains("\"A\"") && !rxn_text.contains("A=") && !doc.reaction_sets.contains_key(rxn_text.trim()) {
                             issue(Severity::Warning, IssueKind::MissingSpec, s.id, pi, format!("{name}: kinetics require Arrhenius pre-exponential factor A."));
                         }
                         if !op.is_specified("volume") && !op.is_specified("catalyst_mass") && !op.is_specified("lhsv") && !op.is_specified("whsv") && !op.is_specified("residence_time") {
-                            issue(Severity::Error, IssueKind::MissingSpec, s.id, pi, format!("{name}: specify volume (> 0) or catalyst_mass / lhsv."));
+                            issue(Severity::Error, IssueKind::MissingSpec, s.id, pi, format!("{name}: specify the volume (> 0), the catalyst mass or the LHSV."));
                         }
                     }
                     "hydrotreater" | "hydrocracker" | "catalytic_reformer" => {
@@ -345,12 +366,12 @@ pub fn check_flowsheet(doc: &Document, page: Option<usize>) -> Vec<Issue> {
                             issue(Severity::Warning, IssueKind::MissingSpec, s.id, pi, format!("{name}: pressure is recommended for hydrocracker severity/H2 partial pressure."));
                         }
                         if cat == "catalytic_reformer" && !op.is_specified("outlet_temperature") && !op.is_specified("temperature") {
-                            issue(Severity::Warning, IssueKind::MissingSpec, s.id, pi, format!("{name}: specify outlet_temperature for catalytic reformer severity."));
+                            issue(Severity::Warning, IssueKind::MissingSpec, s.id, pi, format!("{name}: specify the outlet temperature (reformer severity)."));
                         }
                     }
                     "delayed_coker" => {
                         if !op.is_specified("furnace_outlet_temperature") && !op.is_specified("outlet_temperature") && !op.is_specified("temperature") {
-                            issue(Severity::Warning, IssueKind::MissingSpec, s.id, pi, format!("{name}: specify furnace_outlet_temperature (using inlet temperature as fallback)."));
+                            issue(Severity::Warning, IssueKind::MissingSpec, s.id, pi, format!("{name}: specify the furnace outlet temperature (the inlet temperature is used until then)."));
                         }
                     }
                     "alkylation_unit" => {
@@ -864,8 +885,8 @@ mod tests {
         let issues = check_flowsheet(&doc, None);
         let msgs: Vec<&str> = issues.iter().filter(|i| i.kind == IssueKind::MissingSpec).map(|i| i.message.as_str()).collect();
         assert_eq!(msgs.len(), 3, "{msgs:?}");
-        assert!(msgs.iter().any(|m| m.contains("P-101") && m.contains("outlet_pressure or pressure_rise or pressure_ratio")));
-        assert!(msgs.iter().any(|m| m.contains("E-101") && m.contains("outlet_temperature or duty")));
+        assert!(msgs.iter().any(|m| m.contains("P-101") && m.contains("outlet pressure, pressure rise or pressure ratio")));
+        assert!(msgs.iter().any(|m| m.contains("E-101") && m.contains("outlet temperature, duty or outlet vapour fraction")));
         assert!(msgs.iter().any(|m| m.contains("V-101") && m.contains("specify pressure")));
         // A calculated parameter or a non-numeric value does not count.
         let s = doc.pages[0].shapes.iter_mut().find(|s| s.tag() == "P-101").unwrap();
@@ -1038,7 +1059,7 @@ mod tests {
         let mut r = lib.get("blk/reactor_conversion").unwrap().make_shape(r_id, Point::new(0.0, 0.0));
         doc.pages[0].shapes.push(r.clone());
         let issues = check_flowsheet(&doc, None);
-        assert!(issues.iter().any(|i| i.severity == Severity::Error && i.message.contains("reaction_set")), "{issues:#?}");
+        assert!(issues.iter().any(|i| i.severity == Severity::Error && i.message.contains("reaction set")), "{issues:#?}");
         // Dibenzothiophene lacks s_ig in SimData -> if equilibrium reactor is present, warn!
         doc.pages[0].shapes[0].unit_op.as_mut().unwrap().catalog = Some("reactor_equilibrium".into());
         doc.pages[0].shapes[0].unit_op.as_mut().unwrap().set("reaction_set", "CO + H2O -> CO2 + H2", "");

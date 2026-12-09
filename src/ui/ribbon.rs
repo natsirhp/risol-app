@@ -112,8 +112,15 @@ fn large(ui: &mut Ui, key: &str, icon: Icon, label: &str, enabled: bool, on: boo
         p.text(pos2(rect.center().x, rect.top() + 44.0 + i as f32 * 12.5), Align2::CENTER_CENTER, *l, label_font(), ink(enabled));
     }
     if chevron {
-        let y = rect.top() + 44.0 + lines.len() as f32 * 12.5 - 2.0;
-        icons::chevron(p, pos2(rect.center().x, y), 7.0, ink(enabled));
+        if lines.len() >= 2 {
+            // R31: two-line labels keep the chevron beside the last line, inside the button
+            let last = lines.len() - 1;
+            let x = rect.center().x + text_w(ui, lines[last]) * 0.5 + 6.0;
+            icons::chevron(p, pos2(x, rect.top() + 44.0 + last as f32 * 12.5 + 1.0), 6.0, ink(enabled));
+        } else {
+            let y = rect.top() + 44.0 + lines.len() as f32 * 12.5 - 2.0;
+            icons::chevron(p, pos2(rect.center().x, y), 7.0, ink(enabled));
+        }
     }
     resp.on_hover_text(tip)
 }
@@ -172,6 +179,15 @@ fn entry(ui: &mut Ui, key: &str, enabled: bool, text: &str, shortcut: &str) -> b
 /// grey, an optional dialog launcher, and a hairline separator after it.
 /// Returns true when the launcher was clicked.
 fn group(ui: &mut Ui, caption: &str, launcher: bool, add: impl FnOnce(&mut Ui)) -> bool {
+    let (index, collapse_from, tight) = FIT.with(|f| {
+        let (i, from, tight) = f.get();
+        f.set((i + 1, from, tight));
+        (i, from, tight)
+    });
+    if index >= collapse_from {
+        collapsed_group(ui, caption, add);
+        return false;
+    }
     let mut launched = false;
     let r = ui.vertical(|ui| {
         ui.spacing_mut().item_spacing = vec2(2.0, 1.0);
@@ -203,10 +219,42 @@ fn group(ui: &mut Ui, caption: &str, launcher: bool, add: impl FnOnce(&mut Ui)) 
         }
     });
     let rr = r.response.rect;
-    let x = rr.right() + 5.0;
+    let gap = if tight { 5.0 } else { 10.0 };
+    let x = rr.right() + gap * 0.5;
     ui.painter().line_segment([pos2(x, rr.top() + 6.0), pos2(x, rr.bottom() - 6.0)], Stroke::new(1.0, HAIRLINE));
-    ui.add_space(10.0);
+    ui.add_space(gap);
     launched
+}
+
+thread_local! {
+    /// R31 ribbon fit, for the tab being drawn: (next group index, first collapsed group, tight gaps).
+    static FIT: std::cell::Cell<(usize, usize, bool)> = const { std::cell::Cell::new((0, usize::MAX, false)) };
+}
+
+/// R31: a group folded into one button (its caption and a chevron) when the window is too narrow for the whole
+/// tab; a click shows the group's controls in a popup below it.
+fn collapsed_group(ui: &mut Ui, caption: &str, add: impl FnOnce(&mut Ui)) {
+    let r = ui.vertical(|ui| {
+        ui.spacing_mut().item_spacing = vec2(2.0, 1.0);
+        let resp = large(ui, &format!("group-{caption}"), Icon::Options, caption, true, false, true, &format!("{caption}: the window is too narrow to show this group, click for its commands"));
+        let id = ui.make_persistent_id(("ribbon-group-popup", caption));
+        if resp.clicked() {
+            ui.memory_mut(|m| m.toggle_popup(id));
+        }
+        egui::popup_below_widget(ui, id, &resp, egui::PopupCloseBehavior::CloseOnClickOutside, |ui| {
+            ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Extend);
+            ui.spacing_mut().item_spacing = vec2(2.0, 1.0);
+            ui.horizontal_top(|ui| {
+                ui.set_min_height(68.0);
+                add(ui);
+            });
+        });
+        ui.allocate_exact_size(vec2(resp.rect.width(), 15.0), Sense::hover());
+    });
+    let rr = r.response.rect;
+    let x = rr.right() + 2.5;
+    ui.painter().line_segment([pos2(x, rr.top() + 6.0), pos2(x, rr.bottom() - 6.0)], Stroke::new(1.0, HAIRLINE));
+    ui.add_space(5.0);
 }
 
 /// A colour palette (10 colours in five tint rows). Hover previews, click commits.
@@ -319,17 +367,12 @@ impl DiagramApp {
             let ctx_tab = matches!(tab, RibbonTab::PictureTools | RibbonTab::ContainerTools);
             let p = ui.painter();
             if is_risol_tab {
-                let fill = if active {
-                    Color32::from_rgb(24, 96, 56)
-                } else if resp.hovered() {
-                    Color32::from_rgb(46, 138, 86)
-                } else {
-                    Color32::from_rgb(33, 115, 70)
-                };
-                p.rect_filled(r, 0.0, fill);
+                // R31: solid green only while it is the active tab; otherwise a plain tab with green text
                 if active {
+                    p.rect_filled(r, 0.0, Color32::from_rgb(24, 96, 56));
                     p.line_segment([r.left_top(), r.right_top()], Stroke::new(2.0, Color32::from_rgb(108, 212, 146)));
-                    p.line_segment([r.left_bottom(), r.right_bottom()], Stroke::new(2.0, Color32::from_rgb(108, 212, 146)));
+                } else if resp.hovered() {
+                    p.rect_filled(r.shrink2(vec2(0.0, 2.0)), 0.0, Color32::from_rgb(222, 240, 228));
                 }
             } else {
                 if active {
@@ -345,8 +388,10 @@ impl DiagramApp {
                     p.rect_filled(Rect::from_min_size(r.min, vec2(r.width(), 3.0)), 0.0, Color32::from_rgb(112, 173, 71));
                 }
             }
-            let color = if is_risol_tab {
+            let color = if is_risol_tab && active {
                 Color32::WHITE
+            } else if is_risol_tab {
+                Color32::from_rgb(24, 110, 60)
             } else if active || ctx_tab {
                 ACCENT
             } else {
@@ -400,7 +445,18 @@ impl DiagramApp {
         ui.painter().line_segment([body.left_bottom(), body.right_bottom()], Stroke::new(1.0, HAIRLINE));
         let mut child = ui.new_child(egui::UiBuilder::new().max_rect(body.shrink2(vec2(6.0, 3.0))).layout(egui::Layout::left_to_right(egui::Align::Min)));
         child.spacing_mut().item_spacing = vec2(2.0, 1.0);
-        egui::ScrollArea::horizontal()
+        // R31: fit the tab to the window - level 0 as designed, 1 with tight gaps, n >= 2 with the last n-1 groups folded
+        child.style_mut().wrap_mode = Some(egui::TextWrapMode::Extend);
+        let avail = body.width() - 12.0;
+        let tab_label = self.ribbon_tab.label();
+        let fit_key = move |level: usize| egui::Id::new(("ribbon-fit-width", tab_label, level));
+        let level_key = egui::Id::new(("ribbon-fit-level", self.ribbon_tab.label()));
+        let count_key = egui::Id::new(("ribbon-fit-groups", self.ribbon_tab.label()));
+        let level: usize = ctx.data(|d| d.get_temp(level_key)).unwrap_or(0);
+        let groups: usize = ctx.data(|d| d.get_temp(count_key)).unwrap_or(0);
+        let folded = level.saturating_sub(1);
+        FIT.with(|f| f.set((0, if folded == 0 { usize::MAX } else { groups.saturating_sub(folded) }, level >= 1)));
+        let out = egui::ScrollArea::horizontal()
             .id_salt(("ribbon-scroll", self.ribbon_tab.label()))
             .drag_to_scroll(false)
             .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden)
@@ -416,6 +472,22 @@ impl DiagramApp {
                 RibbonTab::ContainerTools => self.ribbon_container(ui, cmds),
             });
         });
+        let drawn = FIT.with(|f| f.get().0);
+        FIT.with(|f| f.set((0, usize::MAX, false)));
+        let width = out.content_size.x;
+        ctx.data_mut(|d| {
+            d.insert_temp(count_key, drawn);
+            d.insert_temp(fit_key(level), width);
+        });
+        if std::env::var("FLOWDRAFT_FITLOG").is_ok() { eprintln!("fit {tab_label} level {level} width {width} avail {avail}"); }
+        let wider: Option<f32> = if level > 0 { ctx.data(|d| d.get_temp(fit_key(level - 1))) } else { None };
+        if width > avail + 0.5 && level < drawn + 1 {
+            ctx.data_mut(|d| d.insert_temp(level_key, level + 1));
+            ctx.request_repaint();
+        } else if level > 0 && wider.is_none_or(|w| w + 2.0 <= avail) {
+            ctx.data_mut(|d| d.insert_temp(level_key, level - 1));
+            ctx.request_repaint();
+        }
         if self.ribbon_peek {
             // Pin while peeking at a collapsed ribbon.
             let pr = Rect::from_center_size(pos2(body.right() - 14.0, body.bottom() - 12.0), vec2(20.0, 20.0));
@@ -801,7 +873,7 @@ impl DiagramApp {
                 if small(ui, "reports", Icon::Report, "Reports…", true, false, false, "Generate HTML, CSV, XLSX, or PDF engineering reports (R21)").clicked() {
                     cmds.push(Command::OpenReports);
                 }
-                if small(ui, "project-options", Icon::PageSetup, "Project Options…", true, false, false, "Reference conditions, calorie convention, significant figures & report header (R21)").clicked() {
+                if small(ui, "project-options", Icon::PageSetup, "Options…", true, false, false, "Reference conditions, calorie convention, significant figures & report header (R21)").clicked() {
                     cmds.push(Command::OpenProjectOptions);
                 }
             });
@@ -1032,7 +1104,7 @@ impl DiagramApp {
                 (0, 0)
             };
             // R24-C: the same count as the Message Log header ([W-]/[E-] codes in the log lines)
-            let (log_w, log_e) = flowdraft::solver_run::count_log_codes(st.log.iter().map(|l| l.text.as_str()));
+            let (log_w, log_e) = flowdraft::solver_run::count_log_lines(&st.log);
             let total_e = log_e + check_errs + doc_errs;
             let total_w = log_w + check_warns + doc_warns;
             let log_label = if total_e > 0 { format!("Log\n({total_e}e/{total_w}w)") } else { format!("Messages\n({total_w})") };
@@ -1043,11 +1115,7 @@ impl DiagramApp {
                 if small(ui, "project-viewer", Icon::Risol(RisolIcon::StreamTable), "Project Viewer", true, self.pane_open(Pane::ProjectViewer), false, "Object tree, topology navigation, and Property | Value | Unit grid").clicked() {
                     cmds.push(Command::ShowPane(Pane::ProjectViewer));
                 }
-                if small(ui, "data-prep", Icon::Risol(RisolIcon::Data), "Data Prep", true, self.pane_open(Pane::Data), false, "SimData templates, status checker, and CSV import").clicked() {
-                    cmds.push(Command::ShowPane(Pane::Data));
-                }
-            });
-            ui.vertical(|ui| {
+                // R31: one column - the viewer, the unit set and the examples (Data Prep moved to Tools)
                 let label = format!("Units: {}", self.editor.doc.unit_set.as_str());
                 let r = small(ui, "unit-set", Icon::Risol(RisolIcon::Units), &label, true, false, true, "The unit set RiSol shows its results in (the files stay SI)");
                 with_menu(ui, &r, "unit-set", |ui| {
@@ -1156,6 +1224,10 @@ impl DiagramApp {
                 }
                 if small(ui, "project-options", Icon::PageSetup, "Options…", true, false, false, "Reference conditions, calorie convention, significant figures & report header (R21)").clicked() {
                     cmds.push(Command::OpenProjectOptions);
+                }
+                // R31: data curation is an advanced tool, not part of running a simulation
+                if small(ui, "data-prep", Icon::Risol(RisolIcon::Data), "Data Prep", true, self.pane_open(Pane::Data), false, "Advanced: optional SimData data sets (amine, sour water, kij ...), their status and CSV import").clicked() {
+                    cmds.push(Command::ShowPane(Pane::Data));
                 }
             });
         });
@@ -1290,7 +1362,7 @@ impl DiagramApp {
                 remember(ui.ctx(), "rb:snap", r.rect);
             });
         });
-        group(ui, "Show", false, |ui| {
+        group(ui, "Windows", false, |ui| {
             let r = large(ui, "task-panes", Icon::TaskPanes, "Task\nPanes", true, self.show_task_pane, true, "Task panes");
             with_menu(ui, &r, "task-panes", |ui| {
                 let mut shapes = self.show_shapes;

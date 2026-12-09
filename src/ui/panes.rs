@@ -248,7 +248,8 @@ impl DiagramApp {
 
         // Stacked stencil title bars (Quick Shapes first, then each open stencil).
         let titles: Vec<Option<String>> = std::iter::once(None).chain(open_cats.iter().cloned().map(Some)).collect();
-        let bars_h = (titles.len() as f32 * 22.0).min(self.stencil_split.max(44.0));
+        // never more than about a third of the pane, so a small window still shows rows of shapes (the list scrolls)
+        let bars_h = (titles.len() as f32 * 22.0).min(self.stencil_split.max(44.0)).min((ui.available_height() * 0.34).max(66.0));
         egui::ScrollArea::vertical().id_salt("stencil-titles").drag_to_scroll(false).max_height(bars_h).auto_shrink([false, true]).show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 0.0;
             for t in &titles {
@@ -312,7 +313,10 @@ impl DiagramApp {
                     match self.active_stencil.clone() {
                         None => panels::quick_shapes(ui, &mut self.canvas, cmds, tile_w, list),
                         Some(c) => {
-                            let defs: Vec<StencilDef> = self.stencils.lib.search(&c, "").cloned().collect();
+                            let mut defs: Vec<StencilDef> = self.stencils.lib.search(&c, "").cloned().collect();
+                            if self.canvas.risol_mode {
+                                defs.sort_by_cached_key(flowdraft::stencil::beginner_rank);
+                            }
                             self.master_grid(ui, &defs, cmds, list, tile_w);
                         }
                     }
@@ -710,6 +714,32 @@ impl DiagramApp {
             }
             ui.separator();
         }
+        // RiSol: the block's simulation settings come first; the drawing (P&ID) fields fold away under them.
+        if self.canvas.risol_mode && s.unit_op.is_some() {
+            ui.horizontal(|ui| {
+                ui.label("Tag");
+                let mut v = s.data_value("Tag").unwrap_or_default().to_string();
+                let r = ui.add(egui::TextEdit::singleline(&mut v).desired_width(140.0));
+                remember(ui.ctx(), "data-Tag", r.rect);
+                if r.changed() {
+                    self.editor.set_shape_data(s.id, "Tag", &v);
+                }
+            });
+            self.unit_op_section(ui, &s);
+            ui.add_space(6.0);
+            egui::CollapsingHeader::new(RichText::new("Drawing data (description, size, material …)").color(Color32::from_gray(90)))
+                .id_salt(("pid-data", s.id.0))
+                .default_open(false)
+                .show(ui, |ui| self.shape_data_fields(ui, &s));
+            return;
+        }
+        self.shape_data_fields(ui, &s);
+        self.unit_op_section(ui, &s);
+    }
+
+    /// The free-form property list of a shape (Tag, Description, Size ...) and the box to add one.
+    fn shape_data_fields(&mut self, ui: &mut Ui, s: &flowdraft::model::Shape) {
+        let ed = &mut self.editor;
         let mut remove = None;
         egui::Grid::new("shape-data").num_columns(3).spacing(vec2(8.0, 6.0)).show(ui, |ui| {
             for d in &s.data {
@@ -739,7 +769,6 @@ impl DiagramApp {
                 self.editor.add_shape_data_field(s.id, &label);
             }
         });
-        self.unit_op_section(ui, &s);
     }
 
     fn layers(&mut self, ui: &mut Ui) {
@@ -1183,9 +1212,15 @@ impl DiagramApp {
             ui.add_space(4.0);
         }
         let Some(report) = self.data_prep.report.clone() else { return };
+        // R31: these are optional data sets for special packages; a missing one is not a broken installation
+        ui.label(
+            RichText::new("Optional data sets for special property methods (amine, sour water, binary parameters ...). A normal simulation does not need them; import a CSV only when a method asks for it.")
+                .small()
+                .color(CAPTION),
+        );
         ui.label(
             RichText::new(format!(
-                "{} ready · {} missing rows · {} unverified",
+                "{} loaded · {} not loaded · {} to be checked",
                 report.counts.ready, report.counts.missing_rows, report.counts.unverified
             ))
             .small()
@@ -1194,9 +1229,9 @@ impl DiagramApp {
         ui.separator();
         for m in &report.methods {
             let (badge_col, badge_text) = match m.status.as_str() {
-                "ready" => (Color32::from_rgb(31, 111, 67), "READY"),
-                "unverified" => (Color32::from_rgb(181, 71, 8), "UNVERIFIED"),
-                _ => (Color32::from_rgb(180, 35, 24), "MISSING"),
+                "ready" => (Color32::from_rgb(31, 111, 67), "Loaded"),
+                "unverified" => (Color32::from_rgb(181, 71, 8), "To check"),
+                _ => (Color32::from_gray(120), "Not loaded"),
             };
             ui.horizontal(|ui| {
                 ui.label(RichText::new(badge_text).small().strong().color(badge_col));

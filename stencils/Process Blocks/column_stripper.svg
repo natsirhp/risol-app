@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 70 200" width="70" height="200">
+  <title>Stripper (reboiler only)</title>
+  <path id="body" d="M23 18 A12 10 0 0 1 47 18 V182 A12 10 0 0 1 23 182 Z" fill="none" stroke="currentColor"/>
+  <g fill="none" stroke="currentColor">
+    <path d="M23 40 H39 M31 58 H47 M23 76 H39 M31 94 H47 M23 112 H39 M31 130 H47 M23 148 H39 M31 166 H47"/>
+    <path d="M35 192 V197 H60 V195"/>
+    <circle cx="60" cy="190" r="5"/>
+  </g>
+</svg>

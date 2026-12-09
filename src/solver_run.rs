@@ -576,6 +576,12 @@ pub fn count_log_codes<'a>(lines: impl Iterator<Item = &'a str>) -> (usize, usiz
     (w, e)
 }
 
+/// R31: the codes of the log lines that are warnings or errors; an information line keeps its code
+/// ([E-KNOWNISSUE] is an engine note, not an error) but is not counted.
+pub fn count_log_lines(lines: &[LogLine]) -> (usize, usize) {
+    count_log_codes(lines.iter().filter(|l| l.level != MessageLevel::Info).map(|l| l.text.as_str()))
+}
+
 /// One line of the message log.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LogLine {
@@ -820,7 +826,9 @@ impl SolverRun {
         match RunHandle::spawn(&args, timeout) {
             Ok(h) => {
                 self.handle = Some(h);
-                self.state.push(0, MessageLevel::Info, format!("Starting: {}", args.join(" ")));
+                // R31: no command line or temp paths in the log a user reads (FLOWDRAFT_LOG_COMMAND=1 shows them)
+                let detail = if std::env::var_os("FLOWDRAFT_LOG_COMMAND").is_some() { format!(" {}", args.join(" ")) } else { String::new() };
+                self.state.push(0, MessageLevel::Info, format!("Starting: the RiSol engine…{detail}"));
                 Ok(())
             }
             Err(e) => {

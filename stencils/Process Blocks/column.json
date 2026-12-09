@@ -1,6 +1,6 @@
 {
   "id": "blk/column",
-  "name": "Distillation / absorption column",
+  "name": "Distillation column (condenser + reboiler)",
   "category": "Process Blocks",
   "default_size": [
     70,

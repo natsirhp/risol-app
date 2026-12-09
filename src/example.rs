@@ -443,7 +443,7 @@ pub fn pfd_page(doc: &mut Document, lib: &StencilLibrary) -> Option<Page> {
         page.shapes.push(s);
     };
     text(doc, 420.0, 60.0, 560.0, "Unit 100 - Feed preheat (PFD example)", 20.0);
-    text(doc, 420.0, 700.0, 640.0, "Process tab: Check Flowsheet, Export Model, Import Results. Select a block or stream and open Shape Data for its specs.", 11.0);
+    text(doc, 420.0, 700.0, 640.0, "RiSol tab: Check Flowsheet, Run All. Select a block or stream and open Shape Data for its specs.", 11.0);
     Some(page)
 }
 
@@ -481,7 +481,7 @@ impl RisolExample {
             RisolExample::FeedPumpHeaterFlash => "Feed \u{2192} Pump \u{2192} Heater \u{2192} Flash",
             RisolExample::Depropanizer => "Depropanizer (20 stages)",
             RisolExample::AbsorberStripper => "Absorber + Stripper (with recycle)",
-            RisolExample::R16bEquipment => "R16b Equipment Train (Pipe, Expander, Multistage, 3-Ph)",
+            RisolExample::R16bEquipment => "Equipment train (pipe, expander, 3-phase separator)",
             RisolExample::GasCompression => "Gas compression (CH4 / C2H6, 10 \u{2192} 30 bar)",
             RisolExample::TwoColumns => "Two columns (drawing)",
             RisolExample::GasProcessing => "Gas processing site (drawing)",
@@ -508,6 +508,17 @@ impl RisolExample {
 
     /// The example as a document, built from the typed stencils of `lib` (None when the library lacks them).
     pub fn document(&self, lib: &StencilLibrary) -> Option<Document> {
+        // R31: the examples are written in °C, bar(a) and kg/h; they open in the Metric set so the inputs, the stream
+        // tags, the tables and the viewers all show the same units (an SI document showed 303.15 K next to 30 °C)
+        let mut doc = self.document_as_written(lib)?;
+        if doc.unit_set == crate::contract::UnitSetName::Si {
+            doc.unit_set = crate::contract::UnitSetName::Metric;
+            doc.apply_unit_set_to_inputs();
+        }
+        Some(doc)
+    }
+
+    fn document_as_written(&self, lib: &StencilLibrary) -> Option<Document> {
         match self {
             RisolExample::FeedPumpHeaterFlash => risol_flash_document(lib),
             RisolExample::Depropanizer => risol_column_document(lib),
@@ -623,7 +634,7 @@ fn risol_flash_document(lib: &StencilLibrary) -> Option<Document> {
         st.specs.set_fraction("butane", 0.35);
         st.specs.set_fraction("pentane", 0.25);
         pfd_title(doc, page, 420.0, 60.0, 560.0, "Feed, pump, heater and flash drum (RiSol example)", 20.0);
-        pfd_title(doc, page, 420.0, 700.0, 640.0, "Process tab: Run RiSol. The Message Log shows the run; results appear on the streams and blocks.", 11.0);
+        pfd_title(doc, page, 420.0, 700.0, 640.0, "RiSol tab: Run All. The Message Log shows the run; results appear on the streams and blocks.", 11.0);
         Some(())
     })
 }
@@ -648,7 +659,7 @@ fn risol_compressor_document(lib: &StencilLibrary) -> Option<Document> {
         st.specs.set_fraction("ethane", 0.5);
         pfd_title(doc, page, 500.0, 70.0, 560.0, "Gas compression (RiSol example)", 20.0);
         pfd_title(doc, page, 500.0, 130.0, 640.0, "Methane / ethane 50:50 (mole), 5000 kg/h, 30 \u{b0}C, 10 bar(a) compressed to 30 bar(a)", 11.0);
-        pfd_title(doc, page, 500.0, 640.0, 720.0, "Process tab: Run RiSol. Stream tags show T and P; K-101 shows its shaft power. Change K-101's outlet pressure or efficiency in Shape Data.", 11.0);
+        pfd_title(doc, page, 500.0, 640.0, 720.0, "RiSol tab: Run All. Stream tags show T and P; K-101 shows its shaft power. Change K-101's outlet pressure or efficiency in Shape Data.", 11.0);
         Some(())
     })
 }
@@ -858,7 +869,7 @@ fn risol_column_document(lib: &StencilLibrary) -> Option<Document> {
         st.specs.set_fraction("butane", 0.35);
         st.specs.set_fraction("pentane", 0.25);
         pfd_title(doc, page, 280.0, 34.0, 560.0, "Depropanizer (RiSol example)", 20.0);
-        pfd_title(doc, page, 420.0, 700.0, 700.0, "Select T-101 and open Shape Data > Column settings to change stages, pressure and specifications; then Run RiSol.", 11.0);
+        pfd_title(doc, page, 420.0, 700.0, 700.0, "Select T-101 and open Shape Data > Column settings to change stages, pressure and specifications; then Run All on the RiSol tab.", 11.0);
         Some(())
     })
 }
@@ -910,7 +921,7 @@ fn risol_oil_column_document(lib: &StencilLibrary) -> Option<Document> {
             st.specs.set_fraction(&c.id, c.mole_fraction);
         }
         pfd_title(doc, page, 280.0, 34.0, 620.0, "Oil column - 16 pseudo-components (RiSol example)", 20.0);
-        pfd_title(doc, page, 380.0, 700.0, 760.0, "Feed: SimData synthetic TBP curve, SG 0.85, cut in Environment > Oil Assay. T-101: distillate 40 mol/s, reflux ratio 3. Run RiSol.", 11.0);
+        pfd_title(doc, page, 380.0, 700.0, 760.0, "Feed: SimData synthetic TBP curve, SG 0.85, cut in Environment > Oil Assay. T-101: distillate 40 mol/s, reflux ratio 3. RiSol tab: Run All.", 11.0);
         Some(())
     })?;
     doc.assays.push(assay);
@@ -1014,7 +1025,7 @@ fn risol_r16b_equipment_document(lib: &StencilLibrary) -> Option<Document> {
         Component::new("propane", "Propane", Some("74-98-6")),
         Component::new("butane", "n-Butane", Some("106-97-8")),
     ];
-    risol_document("R16b Equipment Train", comps, |doc, page| {
+    risol_document("Equipment train", comps, |doc, page| {
         let feed = pfd_place(doc, page, lib, "blk/source", 100.0, 220.0, 1.3, "Wellhead Gas", &[])?;
         let pipe = pfd_place(doc, page, lib, "blk/pipe_segment", 240.0, 220.0, 1.2, "P-101", &[("length", "200", "m", false), ("diameter", "0.12", "m", false)])?;
         let ac = pfd_place(doc, page, lib, "blk/air_cooler", 400.0, 220.0, 1.2, "AC-101", &[("outlet_temperature", "15", "\u{b0}C", false), ("air_temperature", "10", "\u{b0}C", false), ("fan_power", "4", "kW", false)])?;
@@ -1057,7 +1068,7 @@ fn risol_r16b_equipment_document(lib: &StencilLibrary) -> Option<Document> {
         st.specs.set_fraction("propane", 0.15);
         st.specs.set_fraction("butane", 0.20);
 
-        pfd_title(doc, page, 580.0, 40.0, 680.0, "R16b Equipment Train: Pipe, Air Cooler, 3-Ph Separator, Orifice, Expander & Multistage Compressor", 16.0);
+        pfd_title(doc, page, 580.0, 40.0, 680.0, "Equipment train: pipe, air cooler, 3-phase separator, orifice meter, expander and multistage compressor", 16.0);
         pfd_title(doc, page, 580.0, 520.0, 740.0, "V-3PH declares 2-phase VLE limit when VLLE is absent; FE-101 uses ISO 5167; FCV-101 computes IEC 60534 Kv/Cv; P-101 uses Colebrook-White.", 11.0);
         Some(())
     })

@@ -131,7 +131,11 @@ pub fn import_csv(simdata_root: &Path, method_id: &str, csv_path: &Path) -> Resu
 #[derive(Clone, Debug, Default)]
 pub struct CatalogComponent {
     pub id: String,
+    /// The name shown: the common name from SimData `components/common_names.csv` when there is one ("isobutane"),
+    /// else the SimData name (R29).
     pub name: String,
+    /// The SimData (systematic) name, e.g. "2-methylpropane"; searchable and shown as the second name (R29).
+    pub systematic_name: String,
     pub cas: String,
     pub family: String,
     pub mw: f64,
@@ -198,6 +202,41 @@ pub fn load_component_catalog() -> &'static [CatalogComponent] {
                     }
                 }
             }
+            // R29: common names (display + extra search names) from SimData components/common_names.csv
+            let mut display_map: std::collections::HashMap<String, String> = std::collections::HashMap::new();
+            if let Ok(ctxt) = std::fs::read_to_string(root.join("components").join("common_names.csv")) {
+                let mut clines = ctxt.lines();
+                let ccols = clines.next().map(parse_csv_row).unwrap_or_default();
+                let ci = |n: &str| ccols.iter().position(|c| c == n);
+                if let (Some(i_id), Some(i_kind), Some(i_name)) = (ci("id"), ci("kind"), ci("name")) {
+                    for line in clines {
+                        let parts = parse_csv_row(line);
+                        let (Some(id), Some(kind), Some(name)) = (parts.get(i_id), parts.get(i_kind), parts.get(i_name)) else { continue };
+                        if kind == "display" {
+                            display_map.insert(id.clone(), name.clone());
+                        }
+                        let list = alias_map.entry(id.clone()).or_default();
+                        if !list.iter().any(|a| a.eq_ignore_ascii_case(name)) {
+                            list.push(name.clone());
+                        }
+                    }
+                }
+            }
+            // R29: values for cells components.csv leaves blank (SimData components/supplement.csv: NIST, or Joback proven on relatives)
+            let mut supplement: std::collections::HashMap<(String, String), f64> = std::collections::HashMap::new();
+            if let Ok(stxt) = std::fs::read_to_string(root.join("components").join("supplement.csv")) {
+                let mut slines = stxt.lines();
+                let scols = slines.next().map(parse_csv_row).unwrap_or_default();
+                let si = |n: &str| scols.iter().position(|c| c == n);
+                if let (Some(i_id), Some(i_prop), Some(i_val)) = (si("id"), si("property"), si("value")) {
+                    for line in slines {
+                        let parts = parse_csv_row(line);
+                        if let (Some(id), Some(prop), Some(v)) = (parts.get(i_id), parts.get(i_prop), parts.get(i_val).and_then(|v| v.parse::<f64>().ok())) {
+                            supplement.insert((id.clone(), prop.clone()), v);
+                        }
+                    }
+                }
+            }
             // R24: molecular formulas from SimData components/formulas.csv (chemicals, by CAS)
             let mut formula_map: std::collections::HashMap<String, String> = std::collections::HashMap::new();
             if let Ok(ftxt) = std::fs::read_to_string(root.join("components").join("formulas.csv")) {
@@ -238,12 +277,19 @@ pub fn load_component_catalog() -> &'static [CatalogComponent] {
                                 }
                                 let mw = parts[i_mw].parse::<f64>().unwrap_or(0.0);
                                 let formula = formula_map.get(&id).cloned().unwrap_or_default();
-                                let aliases = alias_map.remove(&id).unwrap_or_default();
-                                let hf_ig = i_hf.and_then(|k| parts.get(k)).and_then(|s| s.trim().parse::<f64>().ok());
-                                let s_ig = i_s0.and_then(|k| parts.get(k)).and_then(|s| s.trim().parse::<f64>().ok());
+                                let mut aliases = alias_map.remove(&id).unwrap_or_default();
+                                let systematic = parts[i_name].clone();
+                                let shown = display_map.get(&id).cloned().unwrap_or_else(|| systematic.clone());
+                                if shown != systematic && !aliases.iter().any(|a| a.eq_ignore_ascii_case(&systematic)) {
+                                    aliases.push(systematic.clone());
+                                }
+                                let sup = |prop: &str| supplement.get(&(id.clone(), prop.to_string())).copied();
+                                let hf_ig = i_hf.and_then(|k| parts.get(k)).and_then(|s| s.trim().parse::<f64>().ok()).or_else(|| sup("hf_ig_j_per_mol"));
+                                let s_ig = i_s0.and_then(|k| parts.get(k)).and_then(|s| s.trim().parse::<f64>().ok()).or_else(|| sup("s_ig_j_per_mol_k"));
                                 let num = |i: Option<usize>| i.and_then(|k| parts.get(k)).and_then(|s| s.trim().parse::<f64>().ok()).filter(|v| v.is_finite());
                                 out.push(CatalogComponent {
-                                    name: parts[i_name].clone(),
+                                    name: shown,
+                                    systematic_name: systematic,
                                     cas: parts[i_cas].clone(),
                                     family: parts[i_fam].clone(),
                                     mw,
@@ -289,6 +335,7 @@ pub fn load_component_catalog() -> &'static [CatalogComponent] {
                 out.push(CatalogComponent {
                     id: id.into(),
                     name: id.replace('_', " "),
+                    systematic_name: id.replace('_', " "),
                     cas: cas.into(),
                     family: fam.into(),
                     mw,
@@ -308,6 +355,13 @@ pub fn load_component_catalog() -> &'static [CatalogComponent] {
 }
 
 /// Resolve a component identifier, name, alias, or legacy spelling (`n-butane`, `carbon dioxide`) to a catalog entry.
+/// Component presets of the Environment > Components tab (SimData ids; a test checks each one exists) (R29).
+pub const COMPONENT_PRESETS: [(&str, &[&str]); 3] = [
+    ("Natural Gas", &["methane", "ethane", "propane", "butane", "carbon_dioxide", "nitrogen"]),
+    ("LPG", &["ethane", "propane", "2_methylpropane", "butane", "pentane"]),
+    ("Sour Gas", &["water", "ammonia", "hydrogen_sulfide", "carbon_dioxide"]),
+];
+
 pub fn find_catalog_component(ident: &str) -> Option<&'static CatalogComponent> {
     let key = ident.trim().to_ascii_lowercase();
     if key.is_empty() {
@@ -425,6 +479,49 @@ pub fn search_components(query: &str, limit: usize) -> Vec<&'static CatalogCompo
 }
 
 #[cfg(test)]
+mod r29_names {
+    use super::*;
+
+    fn have_simdata() -> bool {
+        find_simdata_root().is_some()
+    }
+
+    #[test]
+    fn every_preset_component_is_in_simdata() {
+        if !have_simdata() {
+            return;
+        }
+        for (preset, ids) in COMPONENT_PRESETS {
+            for id in ids {
+                assert!(load_component_catalog().iter().any(|c| c.id == *id), "{preset}: {id} is not a SimData id");
+            }
+        }
+    }
+
+    #[test]
+    fn common_name_is_shown_and_both_names_search() {
+        if !have_simdata() {
+            return;
+        }
+        let c = find_catalog_component("2_methylpropane").expect("isobutane");
+        assert_eq!(c.name, "isobutane");
+        assert_eq!(c.systematic_name, "2-methylpropane");
+        assert_eq!(search_components("isobutane", 5).first().map(|c| c.id.as_str()), Some("2_methylpropane"));
+        assert_eq!(search_components("2-methylpropane", 5).first().map(|c| c.id.as_str()), Some("2_methylpropane"));
+        assert_eq!(find_catalog_component("MEK").map(|c| c.id.as_str()), Some("2_butanone"));
+    }
+
+    #[test]
+    fn supplement_fills_blank_entropy() {
+        if !have_simdata() {
+            return;
+        }
+        assert!(find_catalog_component("squalane").and_then(|c| c.s_ig).is_some_and(|v| (v - 1266.84).abs() < 0.01));
+        assert!(find_catalog_component("2_methylpropane").and_then(|c| c.s_ig).is_some_and(|v| (v - 295.34).abs() < 0.01));
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -482,7 +579,8 @@ mod tests {
 
         // Quoted comma-containing name ("2,2-dimethylbutane") parses MW accurately without shifting columns.
         let dmb = find_catalog_component("22_dimethylbutane").expect("22_dimethylbutane missing");
-        assert_eq!(dmb.name, "2,2-dimethylbutane");
+        assert_eq!(dmb.systematic_name, "2,2-dimethylbutane");
+        assert_eq!(dmb.name, "neohexane"); // R29: shown by its common name
 
         // Formula, alias, CAS, and chemical-name lookups resolve canonical SimData components.
         for (q, expected_id) in [

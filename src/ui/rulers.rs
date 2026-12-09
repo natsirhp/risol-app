@@ -21,29 +21,40 @@ const TEXT: Color32 = Color32::from_rgb(96, 96, 96);
 const MARK: Color32 = Color32::from_rgb(43, 87, 154);
 const SEL: Color32 = Color32::from_rgb(214, 228, 245);
 
-/// Tick spacing in page units: the smallest "nice" step at least `min_px`
-/// pixels apart on screen (density 0 fine, 1 normal, 2 coarse).
-pub fn step_for(zoom: f32, density: u8) -> f32 {
+/// Tick spacing in page units: the smallest "nice" step in the page's real units (1, 2, 5, 10, 20, 50 ... mm, or inches,
+/// or metres at a drawing scale) at least `min_px` pixels apart on screen (density 0 fine, 1 normal, 2 coarse), so the
+/// labels read 0, 50, 100 rather than 0, 26, 53. `real_per_unit` is the real length of one page unit.
+pub fn step_for(zoom: f32, density: u8, real_per_unit: f32) -> f32 {
     let min_px = match density {
         0 => 36.0,
         2 => 90.0,
         _ => 56.0,
     };
-    for s in [1.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0, 200.0, 500.0, 1000.0, 2000.0] {
-        if s * zoom >= min_px {
-            return s;
+    let k = if real_per_unit.is_finite() && real_per_unit > 0.0 { real_per_unit } else { 1.0 };
+    let mut decade = 1e-3_f32;
+    while decade < 1e7 {
+        for m in [1.0, 2.0, 5.0] {
+            let real = m * decade;
+            let units = real / k;
+            if units * zoom >= min_px {
+                return units;
+            }
         }
+        decade *= 10.0;
     }
-    5000.0
+    1e7 / k
 }
 
 fn label(setup: &flowdraft::model::PageSetup, pos: f32) -> String {
     let v = setup.to_real(pos.abs());
     let sign = if pos < -0.01 { "-" } else { "" };
     if v >= 1000.0 {
-        format!("{sign}{:.1}m", v / 1000.0)
-    } else {
+        let m = v / 1000.0;
+        if (m - m.round()).abs() < 1e-3 { format!("{sign}{}m", m.round() as i64) } else { format!("{sign}{m:.1}m") }
+    } else if (v - v.round()).abs() < 1e-3 {
         format!("{sign}{}", v.round() as i64)
+    } else {
+        format!("{sign}{}", (v * 100.0).round() / 100.0)
     }
 }
 
@@ -67,7 +78,7 @@ pub fn top(ui: &mut Ui, canvas: &mut Canvas, ed: &Editor, cmds: &mut Vec<Command
         let z = canvas.view.to_screen(b.max).x;
         p.rect_filled(Rect::from_min_max(Pos2::new(a.max(rect.left()), rect.top()), Pos2::new(z.min(rect.right()), rect.bottom())), 0.0, SEL);
     }
-    let step = step_for(canvas.view.zoom, canvas.ruler_density[0]);
+    let step = step_for(canvas.view.zoom, canvas.ruler_density[0], setup.to_real(1.0));
     let sub = step / 5.0;
     let left = canvas.view.to_world(rect.left_top()).x - origin;
     let right = canvas.view.to_world(rect.right_bottom()).x - origin;
@@ -132,7 +143,7 @@ pub fn left(ui: &mut Ui, canvas: &mut Canvas, ed: &Editor, cmds: &mut Vec<Comman
         let z = canvas.view.to_screen(b.max).y;
         p.rect_filled(Rect::from_min_max(Pos2::new(rect.left(), a.max(rect.top())), Pos2::new(rect.right(), z.min(rect.bottom()))), 0.0, SEL);
     }
-    let step = step_for(canvas.view.zoom, canvas.ruler_density[1]);
+    let step = step_for(canvas.view.zoom, canvas.ruler_density[1], setup.to_real(1.0));
     let sub = step / 5.0;
     let top = canvas.view.to_world(rect.left_top()).y - origin;
     let bottom = canvas.view.to_world(rect.right_bottom()).y - origin;

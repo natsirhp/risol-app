@@ -303,7 +303,7 @@ fn main() -> eframe::Result<()> {
     }
     let mut viewport = egui::ViewportBuilder::default()
         .with_title(if args.risol { "RiSol" } else { "FlowDraft" })
-        .with_inner_size([1280.0, 800.0])
+        .with_inner_size(window_size())
         .with_min_inner_size([760.0, 480.0]);
     if shot {
         // Don't take focus from whatever the person is doing.
@@ -342,4 +342,15 @@ fn main() -> eframe::Result<()> {
             Ok(Box::new(app))
         }),
     )
+}
+
+/// The first window size in points; FLOWDRAFT_WINDOW=WxH overrides it (screenshots at laptop sizes).
+fn window_size() -> [f32; 2] {
+    std::env::var("FLOWDRAFT_WINDOW")
+        .ok()
+        .and_then(|v| {
+            let (w, h) = v.split_once('x')?;
+            Some([w.trim().parse().ok()?, h.trim().parse().ok()?])
+        })
+        .unwrap_or([1280.0, 800.0])
 }

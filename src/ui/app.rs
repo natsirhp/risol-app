@@ -152,6 +152,8 @@ pub struct DiagramApp {
     pub(super) pv_window: Option<[f32; 4]>,
     pub(super) pv_docked: bool,
     pub(super) pv_just_opened: bool,
+    /// R30: the item the Project Viewer shows when nothing on the canvas is selected (it never selects on the canvas by itself).
+    pub(super) pv_item: Option<ItemId>,
     pub(super) pv_show_all_phases: bool,
     pub(super) pv_tree_special: Option<u8>,
     pub(super) help_dialog: Option<(String, String)>,
@@ -253,6 +255,7 @@ impl DiagramApp {
             pv_window: None,
             pv_docked: false,
             pv_just_opened: false,
+            pv_item: None,
             pv_show_all_phases: false,
             pv_tree_special: None,
             help_dialog: None,
@@ -684,6 +687,9 @@ impl DiagramApp {
             self.risol_logo = Some(ctx.load_texture("risol-logo", image, egui::TextureOptions::LINEAR));
         }
         if self.path.is_none() && self.selftest.is_none() && self.screenshot.is_none() && std::env::var_os("FLOWDRAFT_RISOL").is_none() {
+            // R31: behind the start page sits a small flowsheet that checks clean and solves with one click,
+            // not the drawing sample (whose P&ID and PFD pages are not a simulation)
+            self.load_starter_flowsheet();
             self.backstage = Some(Backstage::New);
         }
         self.last_title.clear();
@@ -701,7 +707,22 @@ impl DiagramApp {
             .unwrap_or_else(|| "Drawing1".into())
     }
 
+    /// R31: the RiSol start document: the Feed -> Pump -> Heater -> Flash example, unsaved and unmodified.
+    pub(super) fn load_starter_flowsheet(&mut self) {
+        if let Some(doc) = example::RisolExample::FeedPumpHeaterFlash.document(&self.stencils.lib) {
+            self.editor.load(doc);
+            self.editor.history.clear();
+            self.editor.dirty = false;
+            self.path = None;
+            self.reset_view_state();
+        }
+    }
+
     fn reset_view_state(&mut self) {
+        // R31: the check results and the viewer's item belong to the document that was open before
+        self.issues.clear();
+        self.checked = false;
+        self.pv_item = None;
         self.canvas.cancel();
         self.canvas.text_edit = None;
         self.canvas.fit_pending = true;
@@ -730,7 +751,7 @@ impl DiagramApp {
                 self.path = None;
                 self.reset_view_state();
                 self.canvas.view.zoom = 1.0;
-                self.status = format!("Opened the example: {}. Process tab > Run RiSol solves it.", ex.label());
+                self.status = format!("Opened the example: {}. RiSol tab > Run All solves it.", ex.label());
             }
             None => self.error("Example flowsheet", format!("The example \"{}\" needs stencils (process/feed, pid/centrifugal-pump, blk/column ...) that are not in the loaded stencil folder.", ex.label())),
         }
@@ -958,11 +979,13 @@ impl DiagramApp {
                 return;
             }
             Command::OpenScenarios => {
-                self.scenario_dialog.get_or_insert_with(Default::default);
+                let cat = self.path_catalog();
+                self.scenario_dialog.get_or_insert_with(|| super::process_ui::ScenarioState::from_catalog(&cat));
                 return;
             }
             Command::OpenOptimiser => {
-                self.optimiser_dialog.get_or_insert_with(Default::default);
+                let cat = self.path_catalog();
+                self.optimiser_dialog.get_or_insert_with(|| super::process_ui::OptimiserState::from_catalog(&cat));
                 return;
             }
             Command::OpenReports => {
@@ -1739,7 +1762,14 @@ impl DiagramApp {
                 }
                 sep(ui);
             }
-            ui.label(small("English (United States)".into()));
+            // the proofing language belongs to the drawing app; RiSol shows the unit set instead, which a simulation reads by
+            if self.canvas.risol_mode {
+                let set = self.editor.doc.unit_set.as_str();
+                let r = ui.label(small(format!("Units: {set}")));
+                panels::remember(ui.ctx(), "status-units", r.rect);
+            } else {
+                ui.label(small("English (United States)".into()));
+            }
             sep(ui);
             // Width × Height · Angle of a single selected shape.
             let setup = self.editor.page().setup.clone();
@@ -1830,24 +1860,31 @@ impl DiagramApp {
             }
         }
         let Some((text, since)) = &self.toast else { return };
+        // R31: not on top of the Project Viewer window (it covers the drawing area the toast sits in)
+        if self.project_viewer_modal.is_some() && (self.pv_docked || super::selftest::enabled()) {
+            return;
+        }
         let age = since.elapsed().as_secs_f32();
         if age > 4.0 {
             self.toast = None;
             return;
         }
+        // R31: inside the bottom-left of the drawing area, so it never covers the Message Log, the Shapes window or a pane
         let screen = ctx.screen_rect();
+        let area = self.canvas.view.rect;
+        let at = if area.width() > 200.0 && area.height() > 100.0 { egui::pos2(area.left() + 10.0, area.bottom() - 26.0) } else { egui::pos2(screen.left() + 12.0, screen.bottom() - 56.0) };
         egui::Area::new(egui::Id::new("status-toast"))
             .order(egui::Order::Tooltip)
             .interactable(false)
             .pivot(egui::Align2::LEFT_BOTTOM)
-            .fixed_pos(egui::pos2(screen.left() + 12.0, screen.bottom() - 56.0))
+            .fixed_pos(at)
             .show(ctx, |ui| {
                 egui::Frame::new()
                     .fill(Color32::from_rgba_unmultiplied(50, 50, 50, 225))
                     .corner_radius(3.0)
                     .inner_margin(egui::Margin::symmetric(10, 5))
                     .show(ui, |ui| {
-                        ui.set_max_width(520.0);
+                        ui.set_max_width(520.0_f32.min((area.width() - 40.0).max(200.0)));
                         ui.label(RichText::new(text.as_str()).size(11.5).color(Color32::WHITE));
                     });
             });

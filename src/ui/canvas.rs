@@ -1146,7 +1146,11 @@ impl Canvas {
                 if is_stream && was_attached && !mods.alt {
                     dropped
                 } else {
-                    Some(dropped.unwrap_or(Endpoint::Free { at: if snapping { snap_point(w, GRID) } else { w } }))
+                    Some(dropped.unwrap_or_else(|| {
+                        let at = if snapping { snap_point(w, GRID) } else { w };
+                        // R30: a free end near the level of the other end lines up with it (no small step in the line)
+                        Endpoint::Free { at: level_with_other_end(ed, *id, *which, at, guide_reach) }
+                    }))
                 }
             }
             _ => None,
@@ -1194,6 +1198,24 @@ impl Canvas {
                             total.y = 0.0;
                         } else {
                             total.x = 0.0;
+                        }
+                    }
+                }
+                // R30: moving one stream with a free end - the free end lines up with the other (glued) end when close
+                if snapping && ids.len() == 1 {
+                    if let Some(c) = ed.page().connector(ids[0]) {
+                        let free_end = match (&c.start, &c.end) {
+                            (Endpoint::Free { .. }, e) if !matches!(e, Endpoint::Free { .. }) => Some(End::Start),
+                            (s, Endpoint::Free { .. }) if !matches!(s, Endpoint::Free { .. }) => Some(End::End),
+                            _ => None,
+                        };
+                        if let Some(which) = free_end {
+                            if let Endpoint::Free { at } = c.endpoint(which) {
+                                let orig = *at - *applied;
+                                let cand = orig + total;
+                                let lv = level_with_other_end(ed, ids[0], which, cand, guide_reach);
+                                total = lv - orig;
+                            }
                         }
                     }
                 }
@@ -1299,25 +1321,37 @@ impl Canvas {
                 }
             }
             Interaction::NewConnector { start, start_pos, start_shape, current, routing } => {
+                let stream_tool = matches!((self.stream_role, self.tool), (Some(_), Tool::Connector(_)));
+                // R30: with the pointer, a line pulled from a block's port is a stream of that port's kind
                 let role = match (self.stream_role, self.tool) {
                     (Some(role), Tool::Connector(_)) => role,
+                    _ if self.risol_mode => port_stream_role(ed, &start).unwrap_or(StreamRole::Line),
                     _ => StreamRole::Line,
                 };
                 let end = self.drop_endpoint(ed, current, start_shape, role, End::End).unwrap_or_else(|| {
                     Endpoint::Free { at: if self.snap { snap_point(current, GRID) } else { current } }
                 });
+                // ... or a line dropped onto a block's port
+                let role = if role == StreamRole::Line && self.risol_mode { port_stream_role(ed, &end).unwrap_or(StreamRole::Line) } else { role };
                 let end_pos = match &end {
                     Endpoint::Free { at } => *at,
                     other => ed.page().endpoint_position(other).map(|p| p.0).unwrap_or(current),
                 };
                 if start_pos.distance(end_pos) > self.view.px(6.0) || matches!(end, Endpoint::Dynamic { .. }) {
-                    match (self.stream_role, self.tool) {
-                        (Some(role), Tool::Connector(_)) => {
+                    match role {
+                        StreamRole::Material | StreamRole::Energy | StreamRole::Signal => {
                             // A stream: glue that breaks the port rules is refused.
+                            // R30: with the pointer, a line pulled out of an inlet port (or dropped on an outlet)
+                            // is drawn against the flow: turn it round so the stream runs outlet -> inlet.
+                            let (start, end) = if !stream_tool && (port_dir(ed, &start) == Some(PortDirection::Inlet) || port_dir(ed, &end) == Some(PortDirection::Outlet)) {
+                                (end, start)
+                            } else {
+                                (start, end)
+                            };
                             match ed.add_stream(start, end, routing, role) {
                                 Ok(_) => {
                                     // D14: Return to Select after placing a stream unless Shift keeps the tool active.
-                                    if !mods.shift {
+                                    if stream_tool && !mods.shift {
                                         self.tool = Tool::Select;
                                         self.stream_role = None;
                                     }
@@ -2122,17 +2156,19 @@ impl Canvas {
                 painter.ctx().request_repaint();
             }
             if labels && !p.label.is_empty() {
-                let at = sp + out * 14.0;
-                let align = if out.x > 0.5 {
-                    egui::Align2::LEFT_CENTER
-                } else if out.x < -0.5 {
-                    egui::Align2::RIGHT_CENTER
-                } else if out.y > 0.0 {
-                    egui::Align2::CENTER_TOP
+                // Beside the line, not on it: a stream leaves the port along `out`, so the label sits off to one side
+                // (above a side port, right of a top or bottom port), clear of the line and the rotation handle.
+                let (at, align) = if out.x.abs() >= out.y.abs() {
+                    let at = sp + out * 7.0 + vec2(0.0, -6.0);
+                    (at, if out.x > 0.0 { egui::Align2::LEFT_BOTTOM } else { egui::Align2::RIGHT_BOTTOM })
                 } else {
-                    egui::Align2::CENTER_BOTTOM
+                    let at = sp + out * 7.0 + vec2(7.0, 0.0);
+                    (at, if out.y > 0.0 { egui::Align2::LEFT_TOP } else { egui::Align2::LEFT_BOTTOM })
                 };
-                painter.text(at, align, &p.label, FontId::proportional(9.5), col);
+                let galley = painter.layout_no_wrap(p.label.clone(), FontId::proportional(9.5), col);
+                let r = align.anchor_size(at, galley.size()).expand(1.5);
+                painter.rect_filled(r, 2.0, Color32::from_rgba_unmultiplied(255, 255, 255, 215));
+                painter.galley(r.shrink(1.5).min, galley, col);
                 // A column's feed and draw slots carry the stage they enter or leave: F12, D5.
                 if let Some((key, letter)) = flowdraft::blocklook::column_stage_param(&p.id) {
                     if let Some(v) = s.unit_op.as_ref().and_then(|o| o.param(&key)).map(|u| u.value.trim().to_string()).filter(|v| !v.is_empty()) {
@@ -3106,4 +3142,42 @@ fn segment_hits_rect(a: Pos2, b: Pos2, r: Rect) -> bool {
     let side = |p: Pos2| (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
     let s0 = side(corners[0]);
     corners.iter().any(|c| side(*c).signum() != s0.signum()) || s0 == 0.0
+}
+
+
+/// R30: `p` (a free end of connector `id`) moved onto the level of the connector's other end when it is within `reach`
+/// horizontally or vertically, so a feed or product line can be made straight even when the port is off the grid.
+fn level_with_other_end(ed: &Editor, id: ItemId, which: End, p: Point, reach: f32) -> Point {
+    let page = ed.page();
+    let Some(c) = page.connector(id) else { return p };
+    let other = c.endpoint(if which == End::Start { End::End } else { End::Start });
+    let Some((q, _)) = page.endpoint_position(other) else { return p };
+    let mut out = p;
+    if (p.y - q.y).abs() <= reach {
+        out.y = q.y;
+    }
+    if (p.x - q.x).abs() <= reach {
+        out.x = q.x;
+    }
+    out
+}
+
+/// R30: the stream role a line takes when it starts or ends on a process block's port (material, energy or signal);
+/// None for a free end, a plain drawing shape or an untyped port.
+fn port_stream_role(ed: &Editor, ep: &Endpoint) -> Option<StreamRole> {
+    let Endpoint::Attached { shape, point } = ep else { return None };
+    let s = ed.page().shape(*shape).filter(|s| s.unit_op.is_some())?;
+    match s.port_info.get(*point)?.kind {
+        PortKind::Material => Some(StreamRole::Material),
+        PortKind::Energy => Some(StreamRole::Energy),
+        PortKind::Signal => Some(StreamRole::Signal),
+        PortKind::Any => None,
+    }
+}
+
+/// R30: the flow direction of the block port an endpoint is glued to.
+fn port_dir(ed: &Editor, ep: &Endpoint) -> Option<PortDirection> {
+    let Endpoint::Attached { shape, point } = ep else { return None };
+    let s = ed.page().shape(*shape).filter(|s| s.unit_op.is_some())?;
+    Some(s.port_info.get(*point)?.direction)
 }

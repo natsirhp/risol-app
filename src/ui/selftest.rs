@@ -309,6 +309,15 @@ impl SelfTest {
 
     fn build(&mut self) {
         self.wait(5);
+        // FLOWDRAFT_SELFTEST_ONLY=r30 runs only that self-contained section (quick checks while developing)
+        if std::env::var("FLOWDRAFT_SELFTEST_ONLY").is_ok_and(|v| v == "r30") {
+            self.r30_streams();
+            return;
+        }
+        if std::env::var("FLOWDRAFT_SELFTEST_ONLY").is_ok_and(|v| v == "ux") {
+            self.ux_tour();
+            return;
+        }
         self.basics();
         self.resize_rotate();
         self.copy_paste();
@@ -329,6 +338,7 @@ impl SelfTest {
         self.r24_checks();
         self.r25_checks();
         self.r26_checks();
+        self.r30_streams();
         self.section("Finish");
         self.act(|app, _| {
             app.editor.load(example::example_document_with(&app.stencils.lib));
@@ -1412,14 +1422,14 @@ impl SelfTest {
     fn blocks_look(&mut self) {
         use flowdraft::blocklook::{BlockState, BlockStyle};
         use flowdraft::flowsheet::{id_text, BlockResult, ResultStatus, ResultsFile};
-        self.section("R10: block symbols with state colours, shading, badges; the 51-block sheet; glue to the block");
+        self.section("R10: block symbols with state colours, shading, badges; the 54-block sheet; glue to the block");
         self.act(|app, _| {
             let doc = example::blocks_grid_document(&app.stencils.lib);
             app.editor.load(doc);
             app.path = None;
         });
         self.wait(4);
-        self.check("all 51 block symbols stand on the sheet with the port count of their symbol", |app| {
+        self.check("all 54 block symbols stand on the sheet with the port count of their symbol", |app| {
             let page = app.editor.page();
             let n = page.shapes.len();
             for s in &page.shapes {
@@ -1427,7 +1437,7 @@ impl SelfTest {
                 let def = app.stencils.lib.get(id).ok_or(format!("{id} is missing"))?;
                 expect(s.connection_point_count() == def.port_info.len() && s.unit_op.as_ref().is_some_and(|u| u.catalog.is_some()), format!("{id}: {} points vs {} ports", s.connection_point_count(), def.port_info.len()))?;
             }
-            expect(n == 51, format!("{n} symbols"))
+            expect(n == 54, format!("{n} symbols"))
         });
         // The flash example, to read states back.
         self.act(|app, _| {
@@ -1954,7 +1964,7 @@ impl SelfTest {
         self.wait(4);
         self.check("with no specs given the check lists what to specify", |app| {
             let m: Vec<&String> = app.issues.iter().map(|i| &i.message).collect();
-            expect(app.checked && m.iter().any(|t| t.contains("specify outlet_pressure")) && m.iter().any(|t| t.contains("leaves a source")), format!("{m:?}"))
+            expect(app.checked && m.iter().any(|t| t.contains("specify outlet pressure")) && m.iter().any(|t| t.contains("leaves a source")), format!("{m:?}"))
         });
         self.act(|app, _| {
             let ed = &mut app.editor;
@@ -3548,7 +3558,7 @@ impl SelfTest {
         self.act(move |app, _| {
             let secs = t3.get().map(|t| t.elapsed().as_secs_f32()).unwrap_or(-1.0);
             let status = app.editor.doc.results.as_ref().map(|r| format!("{:?}", r.status)).unwrap_or_else(|| "no results".into());
-            let (w, e) = flowdraft::solver_run::count_log_codes(app.solver.run.state.log.iter().map(|l| l.text.as_str()));
+            let (w, e) = flowdraft::solver_run::count_log_lines(&app.solver.run.state.log);
             let line = format!("run: {status} in {secs:.1} s (incl. settle frames); log {w} warnings {e} errors; frame dt {:.1} ms\n", fr.get() * 1000.0);
             let mut s = std::fs::read_to_string("shots/R24-big-flowsheet.txt").unwrap_or_default();
             s.push_str(&line);
@@ -3655,6 +3665,349 @@ impl SelfTest {
 
 impl SelfTest {
     /// R26: an oil assay cut into pseudo-components, added to the components, filling a feed, and solved.
+    /// R30: the three stream problems - reselect after a canvas click, straightening a feed line, lines from ports.
+    fn r30_streams(&mut self) {
+        let ids: Ids = Rc::new(RefCell::new(HashMap::new()));
+        self.section("R30: streams - canvas click clears the selection, feed line straightens, lines from ports are streams");
+        let i = ids.clone();
+        self.act(move |app, ctx| {
+            fresh(app);
+            app.enter_risol_mode(ctx);
+            app.backstage = None;
+            app.run(ctx, Command::NewSimulation);
+            app.environment_dialog = None;
+            app.project_viewer_modal = None;
+            app.ribbon_tab = super::ribbon::RibbonTab::Process;
+            let lib = app.stencils.lib.clone();
+            let sep = lib.get("blk/separator_2phase_horizontal").unwrap().make_shape(ItemId(0), Point::ZERO);
+            let v = app.editor.add_shape_template(&sep, Point::new(420.0, 300.0), 0.0);
+            app.editor.clear_selection();
+            app.editor.history.break_merge();
+            app.canvas.view.zoom = 1.0;
+            app.canvas.center_on(Point::new(400.0, 300.0));
+            i.borrow_mut().insert("v", v);
+        });
+        self.wait(4);
+        let w2s = |x: f32, y: f32| -> Probe { Box::new(move |app, _| Some(app.canvas.view.to_screen(Point::new(x, y)))) };
+        let w2t = |x: f32, y: f32| -> Target { Box::new(move |app, _| app.canvas.view.to_screen(Point::new(x, y))) };
+        let port_t = |ids: &Ids, name: &'static str| -> Target {
+            let ids = ids.clone();
+            Box::new(move |app, _| {
+                let s = app.editor.page().shape(id(&ids, "v")).unwrap();
+                app.canvas.view.to_screen(s.connection_point(s.port_index(name).unwrap()).unwrap())
+            })
+        };
+        let port_p = |ids: &Ids, name: &'static str| -> Probe {
+            let ids = ids.clone();
+            Box::new(move |app, _| {
+                let s = app.editor.page().shape(id(&ids, "v"))?;
+                Some(app.canvas.view.to_screen(s.connection_point(s.port_index(name)?)?))
+            })
+        };
+        // stream 1: a feed into V-101 whose free end sits a little higher than the inlet (as in the screenshot)
+        self.slow_click("Material stream", ui_widget("rb:stream-material"));
+        self.wait(2);
+        let inlet_y = |app: &DiagramApp, ids: &Ids| -> f32 {
+            let s = app.editor.page().shape(id(ids, "v")).unwrap();
+            s.connection_point(s.port_index("inlet.1").unwrap()).unwrap().y
+        };
+        let i = ids.clone();
+        self.push(Step::Drag {
+            from: Box::new(move |app, _| Some(app.canvas.view.to_screen(Point::new(200.0, inlet_y(app, &i) - 8.0)))),
+            to: port_t(&ids, "inlet.1"),
+            mods: Modifiers::NONE,
+            frames: 10,
+            what: "feed into V-101".into(),
+        });
+        self.wait(3);
+        // streams 2 and 3: free lines away from everything
+        self.slow_click("Material stream", ui_widget("rb:stream-material"));
+        self.wait(2);
+        self.drag("stream 2", w2s(250.0, 450.0), w2t(450.0, 450.0), Modifiers::NONE);
+        self.wait(3);
+        self.slow_click("Material stream", ui_widget("rb:stream-material"));
+        self.wait(2);
+        self.drag("stream 3", w2s(200.0, 150.0), w2t(350.0, 150.0), Modifiers::NONE);
+        self.wait(3);
+        self.check("three material streams 1, 2, 3; stream 3 is selected after drawing", |app| {
+            let p = app.editor.page();
+            let names: Vec<_> = p.connectors.iter().filter_map(|c| c.stream.as_ref().map(|s| s.name.clone())).collect();
+            let s3 = p.connectors.iter().find(|c| c.stream.as_ref().is_some_and(|s| s.name == "3")).map(|c| c.id);
+            expect(names == ["1", "2", "3"], format!("{names:?}"))?;
+            expect(app.editor.selection() == s3.into_iter().collect::<Vec<_>>(), format!("selection {:?}", app.editor.selection()))
+        });
+        // issue 2: a click on empty canvas must clear the selection, not bring back stream 1
+        self.slow_click("empty canvas", w2s(650.0, 500.0));
+        self.wait(4);
+        self.check("a click on empty canvas leaves nothing selected (stream 1 is not selected again)", |app| {
+            let names: Vec<_> = app.editor.selection().iter().filter_map(|id| app.editor.page().connector(*id).and_then(|c| c.stream.as_ref()).map(|s| s.name.clone())).collect();
+            expect(app.editor.selection().is_empty(), format!("selected: {:?} streams {names:?}", app.editor.selection()))
+        });
+        self.save_shot("shots/R30-canvas-click.png");
+        // then: click stream 1 itself, and click away (on the page, then on the grey area outside the page)
+        let s1_mid: Rc<dyn Fn(&DiagramApp, &egui::Context) -> Option<Pos2>> = Rc::new(|app, _| {
+            let p = app.editor.page();
+            let c = p.connectors.iter().find(|c| c.stream.as_ref().is_some_and(|s| s.name == "1"))?;
+            let pts = flowdraft::drawing::connector_geometry(p, c).path;
+            let (a, b) = (pts[pts.len() - 2], pts[pts.len() - 1]);
+            Some(app.canvas.view.to_screen(Point::new((a.x + b.x) * 0.5, (a.y + b.y) * 0.5)))
+        });
+        for (what, at) in [("page", w2s(650.0, 520.0)), ("grey area outside the page", w2s(-60.0, 300.0))] {
+            let m = s1_mid.clone();
+            self.slow_click("stream 1", Box::new(move |app, ctx| m(app, ctx)));
+            self.wait(3);
+            self.check(format!("stream 1 is selected by a click on it (before clicking the {what})"), |app| {
+                let sel: Vec<_> = app.editor.selection().iter().filter_map(|id| app.editor.page().connector(*id).and_then(|c| c.stream.as_ref()).map(|s| s.name.clone())).collect();
+                expect(sel == ["1"], format!("{sel:?}"))
+            });
+            self.slow_click(format!("empty {what}"), at);
+            self.wait(4);
+            self.check(format!("a click on the {what} unselects stream 1"), |app| {
+                expect(app.editor.selection().is_empty(), format!("selected: {:?}, interaction {:?}", app.editor.selection(), std::mem::discriminant(&app.canvas.interaction)))
+            });
+        }
+        self.save_shot("shots/R30-click-away.png");
+        // the user's case: with the Project Viewer open, an empty selection must stay empty (the viewer used to select stream 1)
+        self.act(|app, ctx| app.run(ctx, Command::OpenProjectViewer));
+        self.wait(4);
+        self.act(|app, _| {
+            let id = app.editor.page().connectors.iter().find(|c| c.stream.as_ref().is_some_and(|s| s.name == "2")).map(|c| c.id);
+            if let Some(id) = id { app.editor.set_selection(vec![id]); }
+        });
+        self.wait(4);
+        self.act(|app, _| app.editor.clear_selection());
+        self.wait(6);
+        self.check("with the Project Viewer open, clearing the selection (a click on blank canvas) leaves nothing selected", |app| {
+            let names: Vec<_> = app.editor.selection().iter().filter_map(|id| app.editor.page().connector(*id).and_then(|c| c.stream.as_ref()).map(|s| s.name.clone())).collect();
+            expect(app.editor.selection().is_empty(), format!("selected streams {names:?}"))
+        });
+        self.check("the Project Viewer still shows the last stream (2) without selecting it", |app| {
+            let st = app.pv_item.and_then(|id| app.editor.page().connector(id)).and_then(|c| c.stream.as_ref()).map(|s| s.name.clone());
+            expect(st.as_deref() == Some("2"), format!("{st:?}"))
+        });
+        self.save_shot("shots/R30-viewer-open.png");
+        self.act(|app, _| app.project_viewer_modal = None);
+        self.wait(3);
+        // issue 4: with the pointer, a line pulled from V-101's vapour port is a named material stream
+        self.act(|app, _| app.canvas.tool = super::commands::Tool::Select);
+        self.drag("line from V-101 vapour port (pointer tool)", port_p(&ids, "vapour"), w2t(620.0, 200.0), Modifiers::NONE);
+        self.wait(3);
+        self.check("a line pulled from the vapour port is material stream 4", |app| {
+            let c = app.editor.page().connectors.last().ok_or("no connector")?;
+            let st = c.stream.as_ref().ok_or(format!("a plain line, not a stream ({:?} -> {:?})", c.start, c.end))?;
+            expect(st.role == flowdraft::process::StreamRole::Material && st.name == "4", format!("{:?} {}", st.role, st.name))
+        });
+        self.drag("line from V-101 duty port (pointer tool)", port_p(&ids, "duty"), w2t(420.0, 420.0), Modifiers::NONE);
+        self.wait(3);
+        self.check("a line pulled from the duty port is energy stream Q-1 (or the next free Q number)", |app| {
+            let c = app.editor.page().connectors.last().ok_or("no connector")?;
+            let st = c.stream.as_ref().ok_or("a plain line, not a stream")?;
+            expect(st.role == flowdraft::process::StreamRole::Energy && st.name.starts_with("Q-"), format!("{:?} {}", st.role, st.name))
+        });
+        // issue 3: drag the feed line level with the inlet; the free end follows and the line has no step
+        self.act(|app, _| { app.canvas.snap = true; app.canvas.tool = super::commands::Tool::Select; });
+        self.push(Step::Events(Box::new(|_| vec![Event::Key { key: egui::Key::Escape, physical_key: None, pressed: true, repeat: false, modifiers: Modifiers::NONE }])));
+        self.wait(2);
+        let m = s1_mid.clone();
+        self.slow_click("stream 1 (select before dragging)", Box::new(move |app, ctx| m(app, ctx)));
+        self.wait(6);
+        // (up first: an 8-unit move is under the drag threshold at 50 % zoom and would only be a click)
+        for (what, dy) in [("up", -40.0), ("down to the inlet level", 1.0)] {
+            let i = ids.clone();
+            self.push(Step::Drag {
+                from: Box::new(move |app, _| {
+                    let p = app.editor.page();
+                    let c = p.connectors.iter().find(|c| c.stream.as_ref().is_some_and(|s| s.name == "1"))?;
+                    let pts = flowdraft::drawing::connector_geometry(p, c).path;
+                    let a = pts.first()?;
+                    Some(app.canvas.view.to_screen(Point::new(a.x + 30.0, a.y)))
+                }),
+                to: Box::new(move |app, _| app.canvas.view.to_screen(Point::new(230.0, inlet_y(app, &i) + dy))),
+                mods: Modifiers::NONE,
+                frames: 10,
+                what: format!("drag the feed line {what}"),
+            });
+            self.wait(4);
+        }
+        self.check("after the drag the feed line is one straight horizontal segment", |app| {
+            let p = app.editor.page();
+            let c = p.connectors.iter().find(|c| c.stream.as_ref().is_some_and(|s| s.name == "1")).ok_or("no stream 1")?;
+            let pts = Some(flowdraft::drawing::connector_geometry(p, c)).ok_or("no geometry")?.path;
+            let ys: Vec<f32> = pts.iter().map(|q| q.y).collect();
+            expect(ys.iter().all(|y| (y - ys[0]).abs() < 0.5), format!("points {pts:?}, selection {:?}, snap {}", app.editor.selection(), app.canvas.snap))
+        });
+        // up, then back down to a level a few pixels off the inlet: the line still lands straight
+        for (what, dy) in [("up", -40.0), ("down near the inlet level", 4.0)] {
+            let i = ids.clone();
+            self.push(Step::Drag {
+                from: Box::new(move |app, _| {
+                    let p = app.editor.page();
+                    let c = p.connectors.iter().find(|c| c.stream.as_ref().is_some_and(|s| s.name == "1"))?;
+                    let pts = flowdraft::drawing::connector_geometry(p, c).path;
+                    let a = pts.first()?;
+                    Some(app.canvas.view.to_screen(Point::new(a.x + 30.0, a.y)))
+                }),
+                to: Box::new(move |app, _| app.canvas.view.to_screen(Point::new(230.0, inlet_y(app, &i) + dy))),
+                mods: Modifiers::NONE,
+                frames: 10,
+                what: format!("drag the feed line {what}"),
+            });
+            self.wait(4);
+        }
+        self.check("after moving it up and back near the inlet the feed line is straight again", |app| {
+            let p = app.editor.page();
+            let c = p.connectors.iter().find(|c| c.stream.as_ref().is_some_and(|s| s.name == "1")).ok_or("no stream 1")?;
+            let pts = flowdraft::drawing::connector_geometry(p, c).path;
+            let ys: Vec<f32> = pts.iter().map(|q| q.y).collect();
+            expect(ys.iter().all(|y| (y - ys[0]).abs() < 0.5), format!("points {pts:?}"))
+        });
+        self.save_shot("shots/R30-streams.png");
+    }
+
+    /// R31: screenshots of the first-run screens a beginner sees (FLOWDRAFT_SELFTEST_ONLY=ux; FLOWDRAFT_WINDOW=WxH for the size).
+    fn ux_tour(&mut self) {
+        self.section("UX tour: first-run screens");
+        let tag = std::env::var("FLOWDRAFT_UXTAG").unwrap_or_else(|_| "w".into());
+        let shot = move |n: &str| format!("shots/ux/{tag}-{n}.png");
+        self.act(|app, ctx| { if !app.canvas.risol_mode { app.enter_risol_mode(ctx); } });
+        self.wait(6);
+        if std::env::var_os("FLOWDRAFT_UXSTARTER").is_some() {
+            self.act(|app, _| app.load_starter_flowsheet());
+            self.wait(6);
+        }
+        self.act(|app, _| app.ribbon_tab = super::ribbon::RibbonTab::Process);
+        self.wait(4);
+        self.save_shot(shot("01-risol-tab"));
+        for (n, t) in [("02-home-tab", super::ribbon::RibbonTab::Home), ("03-view-tab", super::ribbon::RibbonTab::View), ("04-insert-tab", super::ribbon::RibbonTab::Insert), ("05-design-tab", super::ribbon::RibbonTab::Design), ("06-review-tab", super::ribbon::RibbonTab::Review)] {
+            self.act(move |app, _| app.ribbon_tab = t);
+            self.wait(4);
+            self.save_shot(shot(n));
+        }
+        self.act(|app, _| { app.ribbon_tab = super::ribbon::RibbonTab::Process; app.backstage = Some(super::backstage::Backstage::Info); });
+        self.wait(4);
+        self.save_shot(shot("07-file"));
+        self.act(|app, _| app.backstage = None);
+        self.wait(2);
+        self.act(|app, ctx| app.run(ctx, Command::CheckFlowsheet));
+        self.wait(8);
+        self.save_shot(shot("08-check-starter"));
+        self.act(|app, ctx| app.run(ctx, Command::OpenRisolExample(flowdraft::example::RisolExample::FeedPumpHeaterFlash)));
+        self.wait(6);
+        self.act(|app, ctx| app.run(ctx, Command::CheckFlowsheet));
+        self.wait(6);
+        self.save_shot(shot("08b-check-flash-example"));
+        self.act(|app, _| { app.pane = super::commands::Pane::Data; app.show_task_pane = true; });
+        self.wait(6);
+        self.save_shot(shot("09-data-prep"));
+        self.act(|app, _| { app.pane = super::commands::Pane::ProjectViewer; app.show_task_pane = true; });
+        self.wait(4);
+        self.save_shot(shot("10-project-viewer-pane"));
+        self.act(|app, ctx| app.run(ctx, Command::OpenScenarios));
+        self.wait(5);
+        self.save_shot(shot("11-scenarios"));
+        // a two-case sweep typed in the document's units (°C): the results table must come back in °C too
+        self.act(|app, _| {
+            if let Some(st) = app.scenario_dialog.as_mut() {
+                st.sweep_a_vals = "30, 45".into();
+            }
+            let mut st = app.scenario_dialog.take().unwrap_or_default();
+            app.start_scenarios(&mut st);
+            app.scenario_dialog = Some(st);
+        });
+        self.push(Step::Pause(std::time::Duration::from_secs(30), None));
+        self.wait(4);
+        self.save_shot(shot("11b-scenarios-run"));
+        self.check("UX tour: a sweep typed in °C runs both cases and reads back in °C", |app| {
+            let st = app.scenario_dialog.as_ref().ok_or("dialog closed")?;
+            if let Some(e) = &st.error {
+                return Err(format!("error: {e}"));
+            }
+            let res = st.result.as_ref().ok_or("no result yet")?;
+            let rows = res.get("rows").and_then(|r| r.as_array()).ok_or("no rows")?;
+            if rows.len() != 2 {
+                return Err(format!("{} rows", rows.len()));
+            }
+            let t: Vec<f64> = rows.iter().filter_map(|r| r.get(&st.sweep_a_path).and_then(|v| v.as_f64().or_else(|| v.as_str()?.trim().parse().ok()))).collect();
+            let want = [303.15, 318.15];
+            if t.len() != 2 || t.iter().zip(want).any(|(a, b)| (a - b).abs() > 1e-6) {
+                return Err(format!("swept values (K) {t:?}, wanted {want:?}"));
+            }
+            Ok(())
+        });
+        self.act(|app, _| app.scenario_dialog = None);
+        self.act(|app, ctx| app.run(ctx, Command::OpenOptimiser));
+        self.wait(5);
+        self.save_shot(shot("12-optimiser"));
+        self.act(|app, _| app.optimiser_dialog = None);
+        self.act(|app, ctx| app.run(ctx, Command::SolverSettings));
+        self.wait(5);
+        self.save_shot(shot("13-solver-options"));
+        self.act(|app, _| app.solver_dialog = None);
+        self.slow_click("Example flowsheets", ui_widget("rb:risol-examples"));
+        self.wait(4);
+        self.save_shot(shot("14-examples"));
+        self.push(Step::Events(Box::new(|_| vec![Event::Key { key: egui::Key::Escape, physical_key: None, pressed: true, repeat: false, modifiers: Modifiers::NONE }])));
+        self.wait(3);
+        self.act(|app, ctx| app.run(ctx, Command::ComponentsDialog));
+        self.wait(5);
+        self.save_shot(shot("15-components"));
+        self.act(|app, _| app.environment_dialog = None);
+        // a solved example: callouts, stream data, the viewer modal
+        self.act(|app, ctx| app.run(ctx, Command::OpenRisolExample(flowdraft::example::RisolExample::GasCompression)));
+        self.wait(6);
+        self.act(|app, ctx| app.run(ctx, Command::RunSolver));
+        self.push(Step::Until(Box::new(|app| !app.solver.run.is_running() && app.solver.run.state.finished.is_some()), std::time::Duration::from_secs(300), None));
+        self.wait(6);
+        self.save_shot(shot("16-gas-solved"));
+        self.check("UX tour: the converged run's log has no errors", |app| {
+            let errs: Vec<String> = app.solver.run.state.log.iter().filter(|l| l.level == flowdraft::flowsheet::MessageLevel::Error).map(|l| l.text.clone()).collect();
+            let (_, counted) = flowdraft::solver_run::count_log_lines(&app.solver.run.state.log);
+            let note = app.solver.run.state.log.iter().find(|l| l.text.contains("KNOWNISSUE")).map(|l| l.text.clone()).unwrap_or_default();
+            expect(errs.is_empty() && counted == 0 && !note.contains("KI-"), format!("{errs:?}, counted {counted}, note {note:?}"))
+        });
+        self.act(|app, _| {
+            let id = app.editor.page().connectors.iter().find(|c| c.stream.as_ref().is_some_and(|s| s.role == flowdraft::process::StreamRole::Material)).map(|c| c.id);
+            if let Some(id) = id { app.editor.set_selection(vec![id]); }
+            app.pane = super::commands::Pane::ShapeData;
+            app.show_task_pane = true;
+        });
+        self.wait(5);
+        self.check("UX tour: after the run the results are current (not stale)", |app| expect(!app.editor.doc.results_stale, "stale"));
+        self.save_shot(shot("17-stream-data"));
+        self.act(|app, ctx| app.run(ctx, Command::OpenProjectViewer));
+        self.wait(6);
+        self.save_shot(shot("18-stream-modal"));
+        self.check("UX tour: looking at a stream in the viewer does not mark the results stale", |app| expect(!app.editor.doc.results_stale, "stale"));
+        self.act(|app, _| {
+            app.project_viewer_modal = None;
+            let id = app.editor.page().shapes.iter().find(|s| s.unit_op.is_some() && s.tag().starts_with('V')).or_else(|| app.editor.page().shapes.iter().find(|s| s.unit_op.is_some())).map(|s| s.id);
+            if let Some(id) = id { app.editor.set_selection(vec![id]); }
+        });
+        self.wait(4);
+        self.save_shot(shot("19-block-data"));
+        self.act(|app, ctx| app.run(ctx, Command::OpenProjectViewer));
+        self.wait(6);
+        self.save_shot(shot("20-block-modal"));
+        self.check("UX tour: looking at a block in the viewer does not mark the results stale", |app| expect(!app.editor.doc.results_stale, "stale"));
+        self.act(|app, _| app.project_viewer_modal = None);
+        self.wait(2);
+        // the report's case: a double-click on a solved stream opens the viewer; nothing was edited
+        self.double_click("stream 1", Box::new(|app, _| {
+            let p = app.editor.page();
+            let c = p.connectors.iter().find(|c| c.stream.as_ref().is_some_and(|s| s.name == "1"))?;
+            let pts = flowdraft::drawing::connector_geometry(p, c).path;
+            let (a, b) = (pts[0], pts[1]);
+            Some(app.canvas.view.to_screen(Point::new(a.x * 0.6 + b.x * 0.4, a.y * 0.6 + b.y * 0.4)))
+        }));
+        self.wait(6);
+        self.save_shot(shot("21-double-click-stream"));
+        self.check("UX tour: a double-click on a stream opens the viewer and leaves the results current", |app| {
+            expect(app.project_viewer_modal.is_some() && !app.editor.doc.results_stale, format!("viewer {:?}, stale {}, undo {}", app.project_viewer_modal.is_some(), app.editor.doc.results_stale, app.editor.history.can_undo()))
+        });
+        self.act(|app, _| app.project_viewer_modal = None);
+        self.wait(2);
+    }
+
     fn r26_checks(&mut self) {
         self.section("R26: oil assay -> 8 pseudo-components (SimData fixture) -> feed -> run");
         let ids: Ids = Rc::new(RefCell::new(HashMap::new()));

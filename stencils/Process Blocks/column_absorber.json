@@ -1,0 +1,167 @@
+{
+  "id": "blk/column_absorber",
+  "name": "Absorber (column only)",
+  "category": "Process Blocks",
+  "default_size": [
+    70,
+    200
+  ],
+  "connection_points": [
+    [
+      0.0,
+      0.3
+    ],
+    [
+      0.0,
+      0.45
+    ],
+    [
+      0.0,
+      0.6
+    ],
+    [
+      0.0,
+      0.75
+    ],
+    [
+      0.5,
+      0.0
+    ],
+    [
+      0.5,
+      1.0
+    ],
+    [
+      1.0,
+      0.375
+    ],
+    [
+      1.0,
+      0.525
+    ],
+    [
+      1.0,
+      0.675
+    ]
+  ],
+  "text": "below",
+  "shape_data": [
+    "Tag",
+    "Description",
+    "Service"
+  ],
+  "ports": [
+    {
+      "id": "feed.1",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Feed 1",
+      "required": true
+    },
+    {
+      "id": "feed.2",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Feed 2",
+      "required": false
+    },
+    {
+      "id": "feed.3",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Feed 3",
+      "required": false
+    },
+    {
+      "id": "feed.4",
+      "direction": "inlet",
+      "kind": "material",
+      "label": "Feed 4",
+      "required": false
+    },
+    {
+      "id": "overhead",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Overhead",
+      "required": true
+    },
+    {
+      "id": "bottoms",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Bottoms",
+      "required": true
+    },
+    {
+      "id": "side_draw.1",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Side draw 1",
+      "required": false
+    },
+    {
+      "id": "side_draw.2",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Side draw 2",
+      "required": false
+    },
+    {
+      "id": "side_draw.3",
+      "direction": "outlet",
+      "kind": "material",
+      "label": "Side draw 3",
+      "required": false
+    }
+  ],
+  "unit_op": {
+    "kind": "column",
+    "catalog": "column",
+    "params": [
+      {
+        "name": "stages",
+        "unit": ""
+      },
+      {
+        "name": "feed_stage",
+        "unit": ""
+      },
+      {
+        "name": "reflux_ratio",
+        "unit": ""
+      },
+      {
+        "name": "condenser_pressure",
+        "unit": "bar(a)"
+      },
+      {
+        "name": "bottoms_purity",
+        "unit": ""
+      },
+      {
+        "name": "overhead_purity",
+        "unit": ""
+      }
+    ],
+    "column": {
+      "stages": 10,
+      "condenser": "none",
+      "reboiler": false,
+      "feed_stage": 1,
+      "extra_feeds": [
+        10
+      ],
+      "specs": [],
+      "condenser_pressure": {
+        "value": 10.0,
+        "unit": "bar(a)"
+      },
+      "stage_drop": {
+        "value": 0.0,
+        "unit": "delta_bar"
+      }
+    }
+  },
+  "body_text": null
+}

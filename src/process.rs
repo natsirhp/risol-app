@@ -874,6 +874,18 @@ impl ColumnSettings {
                 self.reboiler = true;
             }
         }
+        // drop the specifications the new configuration has no place for, then fill the free degrees of freedom
+        const TOP: &[&str] = &["reflux_ratio", "reflux_rate", "distillate_rate", "condenser_duty", "overhead_purity", "distillate_recovery", "top_temperature"];
+        const BOTTOM: &[&str] = &["boilup_ratio", "boilup_rate", "bottoms_rate", "reboiler_duty", "bottoms_purity", "bottoms_recovery", "bottom_temperature"];
+        let (top, bottom) = (self.condenser != "none", self.reboiler);
+        self.specs.retain(|s| s.monitor_only || ((top || !TOP.contains(&s.kind.as_str())) && (bottom || !BOTTOM.contains(&s.kind.as_str()))));
+        let active = |c: &Self, side: &[&str]| c.specs.iter().filter(|s| !s.monitor_only && side.contains(&s.kind.as_str())).count();
+        if top && active(self, TOP) == 0 && self.remaining_dof() > 0 {
+            self.specs.push(ColumnSpec::new("reflux_ratio", "", 2.5));
+        }
+        if bottom && active(self, BOTTOM) == 0 && self.remaining_dof() > 0 {
+            self.specs.push(ColumnSpec::new("boilup_ratio", "", 0.5));
+        }
     }
     /// Total degrees of freedom of a column: 1 for a condenser (total/partial) + 1 for a reboiler (R15).
     pub fn n_dof(&self) -> i32 {
@@ -1517,6 +1529,12 @@ mod tests {
         assert_eq!((c.column_kind(), c.condenser.as_str(), c.reboiler, c.n_dof()), ("stripper", "none", true, 1));
         c.apply_column_kind("rectifier");
         assert_eq!((c.column_kind(), c.condenser.as_str(), c.reboiler, c.n_dof()), ("rectifier", "total", false, 1));
+        // switching the type keeps the column fully specified (R33)
+        for (kind, specs) in [("absorber", vec![]), ("stripper", vec!["boilup_ratio"]), ("rectifier", vec!["reflux_ratio"]), ("distillation", vec!["reflux_ratio", "boilup_ratio"])] {
+            c.apply_column_kind(kind);
+            assert_eq!(c.specs.iter().map(|s| s.kind.as_str()).collect::<Vec<_>>(), specs, "{kind}");
+            assert_eq!(c.remaining_dof(), 0, "{kind}");
+        }
         c.water_draw = true;
         c.water_draw_stage = Some(3);
         c.model_type = "rate_based".into();

@@ -537,6 +537,17 @@ fn split_number_and_unit(raw: &str, target_unit: &str) -> Option<f64> {
     units::convert(num, u.name, target_unit).ok().map(|v| (v * 1e9).round() / 1e9)
 }
 
+/// R31: a calculated value shown in a narrow box: five significant figures, no trailing zeros ("216.87", "-128.36", "1").
+fn sig5(v: f64) -> String {
+    if v == 0.0 || !v.is_finite() {
+        return format!("{v}");
+    }
+    let digits = (4 - v.abs().log10().floor() as i32).clamp(0, 8) as usize;
+    let s = format!("{v:.digits$}");
+    let s = if s.contains('.') { s.trim_end_matches('0').trim_end_matches('.').to_string() } else { s };
+    if s == "-0" { "0".into() } else { s }
+}
+
 fn number_box_unit(ui: &mut Ui, key: Id, current: Option<f64>, width: f32, hint: Option<&str>, target_unit: Option<&str>) -> (Option<Option<f64>>, egui::Response) {
     number_box_styled(ui, key, current, width, hint, target_unit, None, None)
 }
@@ -650,7 +661,7 @@ fn field_help_info(key: &str) -> (&'static str, &'static str) {
         "mass" | "mass_flow" => ("Mass Flow", "Total mass flow rate (satisfies the 1 flow DOF on a feed stream)."),
         "vol" | "std_liquid_vol_flow" => (
             "Std Liquid Volumetric Flow",
-            "Standard liquid volumetric flow at reference liquid conditions (60 °F / 15 °C). COSTALD known issues are flagged yellow if present.",
+            "Standard liquid volumetric flow at reference liquid conditions (60 °F / 15 °C). A value marked yellow is an estimate: see the note beside it.",
         ),
         "H" | "enthalpy_molar" | "duty" => ("Enthalpy / Heat Duty", "Molar enthalpy spec or block heat duty transferred (+ heating, - cooling)."),
         "S" | "entropy_molar" => ("Molar Entropy", "Stream molar entropy specification (useful with P for isentropic flash)."),
@@ -970,8 +981,22 @@ impl DiagramApp {
             }
         }
 
-        // Ports.
-        heading(ui, "PORTS");
+        // Ports. In RiSol they fold away: the drawing sets them, and a beginner rarely needs to change them.
+        if self.canvas.risol_mode {
+            ui.add_space(4.0);
+            egui::CollapsingHeader::new(RichText::new("Ports (advanced)").color(Color32::from_gray(90)))
+                .id_salt(("ports-fold", id.0))
+                .default_open(false)
+                .show(ui, |ui| self.ports_grid(ui, s));
+        } else {
+            heading(ui, "PORTS");
+            self.ports_grid(ui, s);
+        }
+    }
+
+    /// The port editor: id, direction, kind and label of every port.
+    fn ports_grid(&mut self, ui: &mut Ui, s: &Shape) {
+        let id = s.id;
         egui::Grid::new(("ports", id.0)).num_columns(4).spacing(vec2(5.0, 4.0)).show(ui, |ui| {
             for (i, info) in s.port_infos().into_iter().enumerate() {
                 let mut id_text = info.id.clone();
@@ -1387,10 +1412,13 @@ impl DiagramApp {
             ("Molar flow", "molar", Dimension::MolarFlow, u_n.as_str(), sp.molar_flow.clone()),
             ("Mass flow", "mass", Dimension::MassFlow, u_m.as_str(), sp.mass_flow.clone()),
             ("Std liq vol", "vol", Dimension::VolumetricFlow, u_v.as_str(), sp.std_liquid_vol_flow.clone()),
-            ("Enthalpy", "H", Dimension::MolarEnthalpy, "J/mol", sp.enthalpy.clone()),
-            ("Entropy", "S", Dimension::MolarEntropy, "J/(mol*K)", sp.entropy.clone()),
+            // R31: the same units as the Project Viewer (kJ/kmol outside the SI set)
+            ("Enthalpy", "H", Dimension::MolarEnthalpy, if self.editor.doc.unit_set == UnitSetName::Si { "J/mol" } else { "kJ/kmol" }, sp.enthalpy.clone()),
+            ("Entropy", "S", Dimension::MolarEntropy, if self.editor.doc.unit_set == UnitSetName::Si { "J/(mol*K)" } else { "kJ/(kmol*K)" }, sp.entropy.clone()),
         ];
-        egui::Grid::new(("stream-specs", cid.0)).num_columns(3).spacing(vec2(6.0, 4.0)).show(ui, |ui| {
+        // R31: the number boxes take the width the pane has (label ~110, unit list ~100), so values are not cut off
+        let num_w = (ui.available_width() - 214.0).clamp(70.0, 150.0);
+        egui::Grid::new(("stream-specs", cid.0)).num_columns(3).min_col_width(num_w).spacing(vec2(6.0, 4.0)).show(ui, |ui| {
             for (label, tag, dim, default_unit, q) in rows {
                 ui.label(label);
                 let ukey = Id::new(("spec-unit-pref", cid.0, tag, set_name));
@@ -1408,11 +1436,11 @@ impl DiagramApp {
                     _ => None,
                 };
                 let hint_str = if q.is_none() {
-                    auto_si.and_then(|si| units::from_si(si, &unit).ok()).map(|v| format!("{v:.4}"))
+                    auto_si.and_then(|si| units::from_si(si, &unit).ok()).map(|v| sig5(v))
                 } else {
                     None
                 };
-                let (changed, r) = number_box_unit(ui, Id::new(("spec", cid.0, tag)), q.as_ref().map(|q| q.value), 70.0, hint_str.as_deref(), Some(&unit));
+                let (changed, r) = number_box_unit(ui, Id::new(("spec", cid.0, tag)), q.as_ref().map(|q| q.value), num_w, hint_str.as_deref(), Some(&unit));
                 remember(ui.ctx(), &format!("spec-{tag}"), r.rect);
                 if let Some(v) = changed {
                     let u = unit.clone();
@@ -1431,11 +1459,11 @@ impl DiagramApp {
             }
             ui.label("Vapour fraction");
             let vf_hint = if sp.vapour_fraction.is_none() {
-                sr.as_ref().and_then(|r| r.vapour_fraction).map(|v| format!("{v:.4}"))
+                sr.as_ref().and_then(|r| r.vapour_fraction).map(|v| sig5(v))
             } else {
                 None
             };
-            let (changed, r) = number_box_hint(ui, Id::new(("spec", cid.0, "vf")), sp.vapour_fraction, 70.0, vf_hint.as_deref());
+            let (changed, r) = number_box_hint(ui, Id::new(("spec", cid.0, "vf")), sp.vapour_fraction, num_w, vf_hint.as_deref());
             remember(ui.ctx(), "spec-vf", r.rect);
             if let Some(v) = changed {
                 self.editor.edit_stream(cid, "spec-vf", move |st| st.specs.vapour_fraction = v);
@@ -1578,7 +1606,7 @@ impl DiagramApp {
         }
         let mut select: Option<(usize, ItemId)> = None;
         if !self.checked {
-            ui.label(RichText::new("Press Check flowsheet (Process tab) to look for problems.").color(CAPTION));
+            ui.label(RichText::new("Press Check Flowsheet to look for problems.").color(CAPTION));
         } else if self.issues.is_empty() {
             let r = ui.label(RichText::new("No problems found.").color(Color32::from_rgb(40, 130, 60)));
             remember(ui.ctx(), "check-clean", r.rect);
@@ -2069,11 +2097,12 @@ impl DiagramApp {
             if sf != sig_figs {
                 self.editor.doc.sig_figs = Some(sf);
             }
-            let ref_label = if liq_60f { "60 °F" } else { "15 °C" };
+            // R31: the 60 °F standard keeps its name, with the value in the document's temperature unit beside it
+            let ref_label = if liq_60f { "60 °F (15.6 °C)" } else { "15 °C" };
             ui.label(RichText::new("Ref:").small().color(CAPTION));
             let mut use_60f = liq_60f;
-            egui::ComboBox::from_id_salt("pv-ref").width(58.0).selected_text(ref_label).show_ui(ui, |ui| {
-                ui.selectable_value(&mut use_60f, true, "60 °F");
+            egui::ComboBox::from_id_salt("pv-ref").width(112.0).selected_text(ref_label).show_ui(ui, |ui| {
+                ui.selectable_value(&mut use_60f, true, "60 °F (15.6 °C)");
                 ui.selectable_value(&mut use_60f, false, "15 °C");
             });
             if use_60f != liq_60f {
@@ -2303,7 +2332,7 @@ impl DiagramApp {
     }
 
     fn message_log_actions_ui(&mut self, ui: &mut Ui, cmds: &mut Vec<Command>, running: bool) {
-        let r = ui.add_enabled(!running, egui::Button::new("Run RiSol"));
+        let r = ui.add_enabled(!running, egui::Button::new("Run All"));
         remember(ui.ctx(), "log-execute", r.rect);
         if r.clicked() {
             cmds.push(Command::RunSolver);
@@ -2371,10 +2400,10 @@ impl DiagramApp {
         if running {
             RichText::new(st.progress_text()).color(ACCENT)
         } else if st.log.is_empty() {
-            RichText::new("No run yet. Run RiSol solves this flowsheet.").color(CAPTION)
+            RichText::new("No run yet. Run All (RiSol tab) solves this flowsheet.").color(CAPTION)
         } else {
             // R24-C: counted from the log itself ([W-…] = warning, [E-…] = error), so the header matches the lines
-            let (w, e) = flowdraft::solver_run::count_log_codes(st.log.iter().map(|l| l.text.as_str()));
+            let (w, e) = flowdraft::solver_run::count_log_lines(&st.log);
             RichText::new(format!("{w} warning(s), {e} error(s)")).color(if e > 0 { Color32::from_rgb(190, 40, 40) } else { CAPTION })
         }
     }
@@ -2405,12 +2434,14 @@ impl DiagramApp {
                 }
             }
         }
-        let mut sel = self.editor.selection().first().copied();
-        if sel.is_none() || !ordered_items.iter().any(|(id, _, _)| Some(*id) == sel) {
-            if let Some((first_id, _, _)) = ordered_items.first() {
-                sel = Some(*first_id);
-                self.select_item(cur_pi, *first_id);
-            }
+        // R30: the viewer follows the canvas selection; with nothing (or a plain shape) selected it keeps showing its
+        // last stream or block - it must not select one on the canvas, or a click on blank canvas brings stream 1 back.
+        let listed = |id: ItemId| ordered_items.iter().any(|(i, _, _)| *i == id);
+        let mut sel = self.editor.selection().first().copied().filter(|id| listed(*id));
+        if sel.is_some() {
+            self.pv_item = sel;
+        } else {
+            sel = self.pv_item.filter(|id| listed(*id)).or_else(|| ordered_items.first().map(|(id, _, _)| *id));
         }
         // Clear tree special view (Environment / Components) whenever a canvas item becomes newly selected.
         if let Some(special) = self.pv_tree_special {
@@ -2435,7 +2466,8 @@ impl DiagramApp {
         let scr = egui::Rect::from_min_max(egui::pos2(full.min.x, ribbon_bottom.clamp(full.min.y, full.max.y - PV_MIN_H)), full.max);
         let max_w = (scr.width() - 40.0).max(480.0);
         // R24-F request 9: tall as the main window at most; at least the tab bar plus six rows.
-        let max_h = (scr.height() - 4.0).max(PV_MIN_H);
+        // R31: the window's max size is its content; leave room for the title bar and frame so the status bar stays on screen
+        let max_h = (scr.height() - 52.0).max(PV_MIN_H);
         let target_w = self.pv_rect.map(|r| r[2].clamp(480.0, max_w)).unwrap_or_else(|| 900.0_f32.min(max_w));
         let target_h = self.pv_rect.map(|r| r[3].clamp(PV_MIN_H, max_h)).unwrap_or_else(|| 560.0_f32.min(max_h));
         let def_size = vec2(target_w, target_h);
@@ -2536,7 +2568,8 @@ impl DiagramApp {
 
             let used = ui.cursor().min.y - content_top;
             let _ = target_h;
-            let body_h = (full_h - used - 8.0).max(6.0 * 20.0 + 20.0);
+            // R31: leave room for the status bar (From / To / Status) below the body, so the last rows are not cut off
+            let body_h = (full_h - used - 8.0 - 34.0).max(6.0 * 20.0 + 20.0);
             ui.horizontal_top(|ui| {
                 // Left Object Tree
                 ui.vertical(|ui| {
@@ -2661,7 +2694,7 @@ impl DiagramApp {
                         let unit_set = self.editor.doc.unit_set;
                         let custom_units = self.editor.doc.custom_units.clone();
                         let tab_body_h = (body_h - 36.0).max(180.0);
-                        egui::ScrollArea::vertical().id_salt(("pvm-body", sel.map(|x| x.0).unwrap_or(0), tab)).max_height(tab_body_h).auto_shrink([false, false]).show(ui, |ui| {
+                        egui::ScrollArea::vertical().id_salt(("pvm-body", sel.map(|x| x.0).unwrap_or(0), tab)).max_height(tab_body_h).auto_shrink([false, false]).scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::VisibleWhenNeeded).show(ui, |ui| {
                             let uctx = flowdraft::unitset::UnitCtx::new(unit_set, &custom_units);
                             if let Some(id) = sel {
                                 let is_shape = self.editor.page().shape(id).is_some_and(|s| s.unit_op.is_some());
@@ -2725,10 +2758,13 @@ impl DiagramApp {
                             ui.label(status_lbl);
                         });
                     } else if let Some(_s) = page.shape(id) {
-                        let solved = self.editor.doc.block_result(id).is_some();
+                        // R31: a block with no result of its own counts as solved when every stream at its ports has one
+                        let ports: Vec<ItemId> = page.connectors.iter().filter(|c| c.stream.is_some() && (c.start.attached_shape() == Some(id) || c.end.attached_shape() == Some(id))).map(|c| c.id).collect();
+                        let solved = self.editor.doc.block_result(id).is_some()
+                            || (!ports.is_empty() && ports.iter().all(|c| self.editor.doc.stream_result(*c).is_some()));
                         let stale = self.editor.doc.results_stale;
                         let status_lbl = if solved && stale {
-                            RichText::new("Status: Modified").small().color(Color32::from_rgb(181, 71, 8))
+                            RichText::new("Status: Modified (re-run needed)").small().color(Color32::from_rgb(181, 71, 8))
                         } else if solved {
                             RichText::new("Status: Solved").small().color(Color32::from_rgb(24, 128, 56))
                         } else {
@@ -2862,7 +2898,17 @@ impl DiagramApp {
                     self.editor.doc.components.iter().map(|c| c.id.clone()).collect()
                 };
                 let comp_refs: Vec<&str> = comp_keys.iter().map(String::as_str).collect();
-                let ki_msgs = flowdraft::data_prep::costald_known_issues(&comp_refs);
+                // one plain note per affected component, instead of the data library's own issue text
+                let ki_msgs: Vec<String> = comp_refs
+                    .iter()
+                    .filter(|k| !flowdraft::data_prep::costald_known_issues(&[**k]).is_empty())
+                    .map(|k| {
+                        let name = self.editor.doc.components.iter().find(|c| c.id == *k).map(|c| c.name.clone()).filter(|n| !n.trim().is_empty()).unwrap_or_else(|| k.to_string());
+                        format!(
+                            "{name}: its standard liquid density (as a liquid at 15 °C and 1 atm) is only a rough estimate,                              so Std Liquid Vol Flow, Specific Gravity and API Gravity are approximate.                              Temperature, pressure, flows, enthalpy and the actual density come from the equation of state and are not affected."
+                        )
+                    })
+                    .collect();
 
                 ui.horizontal(|ui| {
                     let mut show_all = self.pv_show_all_phases;
@@ -2877,7 +2923,7 @@ impl DiagramApp {
                     ui.label(RichText::new("Black = calculated").small().color(calc_black));
                     ui.label(RichText::new("Grey = locked").small().color(lock_grey));
                     if !ki_msgs.is_empty() {
-                        ui.label(RichText::new("⚠ SimData note").small().color(warn_fg))
+                        ui.label(RichText::new("⚠ Data note").small().color(warn_fg))
                             .on_hover_text(ki_msgs.join("\n"));
                     }
                 });
@@ -2969,7 +3015,7 @@ impl DiagramApp {
                                 _ => None,
                             };
 
-                            let is_ki_row = !ki_msgs.is_empty() && matches!(key, "std_liquid_vol_flow" | "mass_density" | "specific_gravity" | "api_gravity");
+                            let is_ki_row = !ki_msgs.is_empty() && matches!(key, "std_liquid_vol_flow" | "specific_gravity" | "api_gravity");
                             if is_ki_row {
                                 ui.horizontal(|ui| {
                                     ui.label(lbl);
@@ -3358,7 +3404,7 @@ impl DiagramApp {
                 if let Some(res) = &res {
                     render_stream_phase_breakdown(ui, cid.0 + 100_000, res, uctx, sig_figs);
                 } else {
-                    ui.label(RichText::new("Run RiSol to populate stream analysis and transport properties.").color(CAPTION));
+                    ui.label(RichText::new("Run the flowsheet (Run All) to see stream analysis and transport properties.").color(CAPTION));
                 }
             }
             _ => {
@@ -3848,7 +3894,7 @@ impl DiagramApp {
                         *close_modal = true;
                     }
                 } else {
-                    ui.label(RichText::new("Run RiSol to populate column or reactor profiles.").color(CAPTION));
+                    ui.label(RichText::new("Run the flowsheet (Run All) to see column or reactor profiles.").color(CAPTION));
                 }
             }
             4 => {
@@ -3873,7 +3919,7 @@ impl DiagramApp {
     ) {
         use flowdraft::model::Endpoint;
         use flowdraft::unitset::DisplayQuantity as DQ;
-        ui.label(RichText::new("Connected Streams (From / To)").strong());
+        ui.label(RichText::new("Connected Streams").strong().size(15.0));
         let page = self.editor.page();
         let infos = shape.port_infos();
         let mut conns: Vec<(&'static str, &flowdraft::model::Connector, String)> = Vec::new();
@@ -3902,31 +3948,136 @@ impl DiagramApp {
             ui.label(RichText::new("No streams connected to this block yet.").small().color(CAPTION));
             return;
         }
-        egui::Grid::new(("pvm-blk-streams", shape.id.0)).num_columns(6).spacing(vec2(10.0, 4.0)).striped(true).show(ui, |ui| {
-            ui.label(RichText::new("Dir").small().strong());
-            ui.label(RichText::new("Stream").small().strong());
-            ui.label(RichText::new("Port").small().strong());
-            ui.label(RichText::new(format!("T ({})", uctx.unit(DQ::Temperature))).small().strong());
-            ui.label(RichText::new(format!("P ({})", uctx.unit(DQ::Pressure))).small().strong());
-            ui.label(RichText::new(format!("Flow ({})", uctx.unit(DQ::MassFlow))).small().strong());
-            ui.end_row();
-            for (dir, c, port_lbl) in conns {
-                let sname = c.stream.as_ref().map(|s| s.name.as_str()).unwrap_or("?");
-                let sr = self.editor.doc.stream_result(c.id);
-                let sp = c.stream.as_ref().map(|s| &s.specs);
-                let t_si = sr.and_then(|r| r.t).or_else(|| sp.and_then(|x| x.temperature.as_ref()).and_then(|q| units::to_si(q.value, &q.unit).ok()));
-                let p_si = sr.and_then(|r| r.p).or_else(|| sp.and_then(|x| x.pressure.as_ref()).and_then(|q| units::to_si(q.value, &q.unit).ok()));
-                let m_si = sr.and_then(|r| r.flow_mass).or_else(|| sp.and_then(|x| x.mass_flow.as_ref()).and_then(|q| units::to_si(q.value, &q.unit).ok()));
-                ui.label(RichText::new(dir).small());
-                if ui.small_button(sname).on_hover_text("Open stream in Project Viewer").clicked() {
-                    *pick = Some((cur_pi, c.id));
+        // Streams across, properties down (like a stream table): the person picks which properties and whether the
+        // composition shows, and the choice holds for every block.
+        let props_key = Id::new("pv-blk-stream-props");
+        let comp_key = Id::new("pv-blk-stream-comp");
+        let default_props: Vec<String> = ["temperature", "pressure", "vapour_fraction", "molar_flow", "mass_flow"].iter().map(|k| k.to_string()).collect();
+        let mut shown: Vec<String> = ui.data(|d| d.get_temp::<Vec<String>>(props_key)).unwrap_or(default_props.clone());
+        let mut comp_mode: u8 = ui.data(|d| d.get_temp::<u8>(comp_key)).unwrap_or(1);
+        let si_set = matches!(uctx.set, UnitSetName::Si) || (uctx.set == UnitSetName::Custom && uctx.unit(DQ::Temperature) == "K");
+        let mut all_rows = pv_phase_rows(uctx);
+        all_rows.insert(2, ("Vapour Fraction", "vapour_fraction", "-".into(), None));
+        all_rows.insert(6, ("Molar Enthalpy", "enthalpy_molar", if si_set { "J/mol" } else { "kJ/kmol" }.into(), None));
+        all_rows.insert(7, ("Molar Entropy", "entropy_molar", if si_set { "J/(mol*K)" } else { "kJ/(kmol*K)" }.into(), None));
+        all_rows.retain(|r| r.1 != "fraction"); // a phase's share of its stream, meaningless for the total
+
+        ui.horizontal(|ui| {
+            ui.menu_button("Properties…", |ui| {
+                for (lbl, key, _, _) in &all_rows {
+                    let mut on = shown.iter().any(|k| k == key);
+                    if ui.checkbox(&mut on, *lbl).changed() {
+                        if on {
+                            shown.push(key.to_string());
+                        } else {
+                            shown.retain(|k| k != key);
+                        }
+                    }
                 }
-                ui.label(RichText::new(port_lbl).small().color(CAPTION));
-                ui.label(RichText::new(pv_fmt_si(t_si, Some(DQ::Temperature), None, uctx, sig_figs)).small());
-                ui.label(RichText::new(pv_fmt_si(p_si, Some(DQ::Pressure), None, uctx, sig_figs)).small());
-                ui.label(RichText::new(pv_fmt_si(m_si, Some(DQ::MassFlow), None, uctx, sig_figs)).small());
+                ui.separator();
+                if ui.button("All").clicked() {
+                    shown = all_rows.iter().map(|r| r.1.to_string()).collect();
+                }
+                if ui.button("Default").clicked() {
+                    shown = default_props.clone();
+                }
+            });
+            ui.label("Composition:");
+            egui::ComboBox::from_id_salt("pv-blk-comp-mode")
+                .selected_text(["Hide", "Mole fractions", "Molar flows"][comp_mode.min(2) as usize])
+                .width(120.0)
+                .show_ui(ui, |ui| {
+                    for (i, t) in ["Hide", "Mole fractions", "Molar flows"].iter().enumerate() {
+                        ui.selectable_value(&mut comp_mode, i as u8, *t);
+                    }
+                });
+        });
+        ui.data_mut(|d| {
+            d.insert_temp(props_key, shown.clone());
+            d.insert_temp(comp_key, comp_mode);
+        });
+        ui.add_space(4.0);
+
+        let size = 13.5;
+        let txt = |t: String| RichText::new(t).size(size);
+        let results: Vec<Option<&flowdraft::flowsheet::StreamResult>> = conns.iter().map(|(_, c, _)| self.editor.doc.stream_result(c.id)).collect();
+        let specs: Vec<Option<&flowdraft::process::StreamSpecs>> = conns.iter().map(|(_, c, _)| c.stream.as_ref().map(|s| &s.specs)).collect();
+        let value = |i: usize, key: &str| -> Option<f64> {
+            let r = results[i];
+            let tot = r.and_then(|r| r.extra.get("phase_table")).and_then(|v| v.as_object()).and_then(|o| o.get("total")).and_then(|v| v.as_object());
+            let sp = specs[i];
+            let spec_si = |q: Option<&Quantity>| q.and_then(|q| units::to_si(q.value, &q.unit).ok());
+            pv_phase_val(tot, key).or_else(|| match key {
+                "temperature" => r.and_then(|r| r.t).or_else(|| spec_si(sp.and_then(|x| x.temperature.as_ref()))),
+                "pressure" => r.and_then(|r| r.p).or_else(|| spec_si(sp.and_then(|x| x.pressure.as_ref()))),
+                "vapour_fraction" => r.and_then(|r| r.vapour_fraction),
+                "molar_flow" => r.and_then(|r| r.flow_molar).or_else(|| spec_si(sp.and_then(|x| x.molar_flow.as_ref()))),
+                "mass_flow" => r.and_then(|r| r.flow_mass).or_else(|| spec_si(sp.and_then(|x| x.mass_flow.as_ref()))),
+                "enthalpy_molar" | "entropy_molar" => r.and_then(|r| r.extra.get(key)).and_then(|v| pv_extra_num(Some(v))),
+                _ => None,
+            })
+        };
+        let comps: Vec<(String, String)> = self
+            .editor
+            .doc
+            .components
+            .iter()
+            .map(|c| (c.id.clone(), if c.name.trim().is_empty() { c.id.clone() } else { c.name.clone() }))
+            .collect();
+
+        egui::ScrollArea::horizontal().id_salt(("pvm-blk-streams-h", shape.id.0)).show(ui, |ui| {
+            egui::Grid::new(("pvm-blk-streams", shape.id.0)).num_columns(2 + conns.len()).spacing(vec2(16.0, 6.0)).striped(true).min_col_width(70.0).show(ui, |ui| {
+                ui.label(txt("Stream".into()).strong());
+                ui.label("");
+                for (i, (_, c, _)) in conns.iter().enumerate() {
+                    let sname = c.stream.as_ref().map(|s| s.name.as_str()).unwrap_or("?");
+                    let b = ui.add(egui::Button::new(txt(sname.to_string()).strong()).min_size(vec2(44.0, 24.0)));
+                    remember(ui.ctx(), &format!("pvm-blk-stream-{i}"), b.rect);
+                    if b.on_hover_text("Open this stream").clicked() {
+                        *pick = Some((cur_pi, c.id));
+                    }
+                }
                 ui.end_row();
-            }
+                ui.label(txt("From / to".into()).color(CAPTION));
+                ui.label("");
+                for (dir, _, port) in &conns {
+                    ui.label(txt(format!("{dir} {port}")).color(CAPTION));
+                }
+                ui.end_row();
+                for (lbl, key, unit, dq) in all_rows.iter().filter(|r| shown.iter().any(|k| k == r.1)) {
+                    ui.label(txt(lbl.to_string()));
+                    ui.label(txt(unit.clone()).color(CAPTION));
+                    for i in 0..conns.len() {
+                        ui.label(txt(pv_fmt_si(value(i, key), *dq, None, uctx, sig_figs)));
+                    }
+                    ui.end_row();
+                }
+                if comp_mode > 0 && !comps.is_empty() {
+                    let unit = if comp_mode == 1 { "-".to_string() } else { uctx.unit(DQ::MolarFlow) };
+                    ui.label(txt(if comp_mode == 1 { "Mole fractions" } else { "Component molar flows" }.into()).strong());
+                    ui.label(txt(unit).color(CAPTION));
+                    for _ in 0..conns.len() {
+                        ui.label("");
+                    }
+                    ui.end_row();
+                    for (cid, cname) in &comps {
+                        ui.label(txt(format!("  {cname}")));
+                        ui.label("");
+                        for i in 0..conns.len() {
+                            let x = results[i].and_then(|r| r.composition.get(cid).copied()).or_else(|| {
+                                specs[i].and_then(|sp| {
+                                    let tot: f64 = sp.composition.iter().map(|e| e.fraction).sum();
+                                    sp.composition.iter().find(|e| &e.component == cid).map(|e| if tot > 0.0 { e.fraction / tot } else { e.fraction })
+                                })
+                            });
+                            let v = if comp_mode == 1 { x } else { x.zip(value(i, "molar_flow")).map(|(x, n)| x * n) };
+                            let shown_txt = if comp_mode == 1 { pv_fmt_si(v, None, None, uctx, sig_figs) } else { pv_fmt_si(v, Some(DQ::MolarFlow), None, uctx, sig_figs) };
+                            ui.label(txt(shown_txt));
+                        }
+                        ui.end_row();
+                    }
+                }
+            });
         });
     }
 
@@ -3943,7 +4094,7 @@ impl DiagramApp {
             }
         }
         for msg in ki_msgs {
-            lines.push((Color32::from_rgb(160, 90, 0), format!("[SimData] {msg}")));
+            lines.push((Color32::from_rgb(160, 90, 0), format!("Note: {msg}")));
         }
         if let Some(rf) = &self.editor.doc.results {
             for m in &rf.messages {
@@ -5243,10 +5394,15 @@ impl DiagramApp {
                 remember(ui.ctx(), "solver-engine", r.response.rect);
             });
             ui.add_space(4.0);
-            ui.label("Command");
-            let r = ui.add(egui::TextEdit::singleline(&mut draft.command).desired_width(f32::INFINITY).hint_text("python solve.py {model} {results}"));
-            remember(ui.ctx(), "solver-command", r.rect);
-            ui.label(RichText::new("{model} and {results} stand for the two file paths (without them, both are added at the end). The default runs RiSol's launcher: engine\\bin\\risol.cmd run {model} --out {results}.").small().color(CAPTION));
+            // the command line is for engine developers: folded away unless a custom engine is chosen
+            egui::CollapsingHeader::new("Advanced: engine command line")
+                .id_salt("solver-advanced")
+                .default_open(kind == EngineKind::Custom)
+                .show(ui, |ui| {
+                    let r = ui.add(egui::TextEdit::singleline(&mut draft.command).desired_width(f32::INFINITY).hint_text("python solve.py {model} {results}"));
+                    remember(ui.ctx(), "solver-command", r.rect);
+                    ui.label(RichText::new("{model} and {results} stand for the two file paths (without them, both are added at the end). The default runs RiSol's launcher: engine\\bin\\risol.cmd run {model} --out {results}.").small().color(CAPTION));
+                });
             match (kind, &launcher) {
                 (EngineKind::Demo, _) => {
                     let demo_msg = if self.risol {
@@ -5320,7 +5476,7 @@ impl DiagramApp {
                 if ok.clicked() {
                     apply = true;
                 }
-                let ex = ui.add_enabled(parsed.is_ok() && !draft.command.trim().is_empty() && !running, egui::Button::new("Run RiSol"));
+                let ex = ui.add_enabled(parsed.is_ok() && !draft.command.trim().is_empty() && !running, egui::Button::new("Run All"));
                 remember(ui.ctx(), "solver-execute", ex.rect);
                 if ex.clicked() {
                     execute = true;
@@ -5505,11 +5661,7 @@ impl DiagramApp {
                     });
                     ui.horizontal(|ui| {
                         ui.label(RichText::new("Presets:").small().color(CAPTION));
-                        for (preset_name, ids) in [
-                            ("Natural Gas", &["methane", "ethane", "propane", "butane", "carbon_dioxide", "nitrogen"][..]),
-                            ("LPG", &["ethane", "propane", "isobutane", "butane", "pentane"][..]),
-                            ("Sour Gas", &["water", "ammonia", "hydrogen_sulfide", "carbon_dioxide"][..]),
-                        ] {
+                        for (preset_name, ids) in flowdraft::data_prep::COMPONENT_PRESETS {
                             if ui.small_button(preset_name).clicked() {
                                 for id in ids {
                                     push_catalog_component(&mut d.components, id);
@@ -5588,7 +5740,8 @@ impl DiagramApp {
                                     let already = d.components.iter().any(|x| x.id == c.id);
                                     let selected = d.selected_avail_id.as_deref() == Some(c.id.as_str());
                                     let name = if already { format!("{} ✓", c.name) } else { c.name.clone() };
-                                    let resp = ui.add_enabled(!already, egui::SelectableLabel::new(selected, RichText::new(name).small()));
+                                    let resp = ui.add_enabled(!already, egui::SelectableLabel::new(selected, RichText::new(name).small()))
+                                        .on_hover_text(comp_name_hover(c));
                                     if resp.clicked() {
                                         d.selected_avail_id = Some(c.id.clone());
                                     }
@@ -5630,7 +5783,10 @@ impl DiagramApp {
                                     // R25: names left-aligned like the library list
                                     ui.allocate_ui_with_layout(vec2(COMP_COL_W[0], 16.0), egui::Layout::left_to_right(egui::Align::Center), |ui| {
                                         ui.set_width(COMP_COL_W[0]);
-                                        ui.add(egui::Label::new(RichText::new(name).small()).truncate());
+                                        let lbl = ui.add(egui::Label::new(RichText::new(name).small()).truncate());
+                                        if let Some(m) = meta {
+                                            lbl.on_hover_text(comp_name_hover(m));
+                                        }
                                     });
                                     comp_table_cells(ui, meta, &uctx, &p_unit);
                                     ui.horizontal(|ui| {
@@ -5756,12 +5912,13 @@ impl DiagramApp {
             }
             ui.add_space(8.0);
             ui.horizontal(|ui| {
-                let ok = ui.add_enabled(parsed.is_ok(), egui::Button::new("OK"));
+                // the primary action: filled in the accent colour, wider than Cancel
+                let ok = ui.add_enabled(parsed.is_ok(), egui::Button::new(RichText::new("OK").color(Color32::WHITE).strong()).fill(ACCENT).min_size(vec2(72.0, 24.0)));
                 remember(ui.ctx(), "environment-ok", ok.rect);
                 if ok.clicked() {
                     apply = true;
                 }
-                if ui.button("Cancel").clicked() || ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+                if ui.add(egui::Button::new("Cancel").min_size(vec2(72.0, 24.0))).clicked() || ui.input(|i| i.key_pressed(egui::Key::Escape)) {
                     cancel = true;
                 }
             });
@@ -6420,8 +6577,8 @@ impl Default for ScenarioState {
     fn default() -> Self {
         Self {
             mode: 0,
-            sweep_a_path: "stream:1.T".into(),
-            sweep_a_vals: "300,320,340".into(),
+            sweep_a_path: "".into(),
+            sweep_a_vals: "".into(),
             sweep_b_path: "".into(),
             sweep_b_vals: "".into(),
             row_table_text: "stream:1.T,block:E-101.outlet_temperature\n300,350\n320,360".into(),
@@ -6465,20 +6622,10 @@ pub(super) struct OptimiserState {
 impl Default for OptimiserState {
     fn default() -> Self {
         Self {
-            obj_path: "block:E-101.duty".into(),
+            obj_path: "".into(),
             sense: "minimize".into(),
-            vars: vec![OptimiserVar {
-                path: "block:E-101.outlet_temperature".into(),
-                lower: "290".into(),
-                upper: "380".into(),
-                initial: "350".into(),
-                hold: false,
-            }],
-            constraints: vec![OptimiserConstraint {
-                path: "stream:4.vapour_fraction".into(),
-                kind: "ineq_min".into(),
-                target: "0.5".into(),
-            }],
+            vars: Vec::new(),
+            constraints: Vec::new(),
             max_iterations: "25".into(),
             tolerance: "1e-4".into(),
             running: false,
@@ -6486,6 +6633,125 @@ impl Default for OptimiserState {
             error: None,
             rx: None,
         }
+    }
+}
+
+impl ScenarioState {
+    /// A first sweep on the temperature of the first stream the person can set, values left for them to type.
+    pub(super) fn from_catalog(cat: &[PathEntry]) -> Self {
+        let mut st = Self::default();
+        if let Some(e) = cat.iter().find(|e| e.is_stream && e.settable && e.path.ends_with(".T")) {
+            st.sweep_a_path = e.path.clone();
+        }
+        st
+    }
+}
+
+impl OptimiserState {
+    /// Objective: the duty of the first block; one variable: the first block setting with a unit.
+    pub(super) fn from_catalog(cat: &[PathEntry]) -> Self {
+        let mut st = Self::default();
+        if let Some(e) = cat.iter().find(|e| !e.is_stream && e.path.ends_with(".duty")) {
+            st.obj_path = e.path.clone();
+        }
+        if let Some(e) = cat.iter().find(|e| !e.is_stream && e.settable && !e.unit.is_empty()) {
+            st.vars.push(OptimiserVar { path: e.path.clone(), lower: "".into(), upper: "".into(), initial: "".into(), hold: false });
+        }
+        st
+    }
+}
+
+/// One quantity the Scenarios and Optimiser dialogs can set or read: the path the engine takes, the stream or block it
+/// belongs to, plain words for the Pick menu, and the unit values are typed in (the document's unit set).
+#[derive(Clone, Debug)]
+pub(super) struct PathEntry {
+    pub path: String,
+    pub group: String,
+    pub label: String,
+    pub unit: String,
+    pub settable: bool,
+    pub is_stream: bool,
+}
+
+/// The entry for `path`, if the document has one.
+fn path_entry<'a>(cat: &'a [PathEntry], path: &str) -> Option<&'a PathEntry> {
+    cat.iter().find(|e| e.path == path.trim())
+}
+
+/// "Stream 1 · Temperature (°C)", or the path itself when it is not one the document knows.
+fn path_words(cat: &[PathEntry], path: &str) -> String {
+    match path_entry(cat, path) {
+        Some(e) if e.unit.is_empty() => format!("{} · {}", e.group, e.label),
+        Some(e) => format!("{} · {} ({})", e.group, e.label, e.unit),
+        None => path.trim().to_string(),
+    }
+}
+
+fn path_unit(cat: &[PathEntry], path: &str) -> String {
+    path_entry(cat, path).map(|e| e.unit.clone()).unwrap_or_default()
+}
+
+/// A typed number in `unit` as SI (what the engine takes); text that is not a plain number is returned unchanged.
+fn typed_to_si(text: &str, unit: &str) -> Result<f64, String> {
+    let t = text.trim();
+    let v: f64 = t.parse().map_err(|_| format!("\"{t}\" is not a number"))?;
+    if unit.is_empty() || unit == "-" {
+        return Ok(v);
+    }
+    Ok(units::to_si(v, unit).unwrap_or(v))
+}
+
+/// An SI result in `unit` for display.
+fn si_to_shown(si: f64, unit: &str) -> f64 {
+    if unit.is_empty() || unit == "-" {
+        si
+    } else {
+        units::from_si(si, unit).unwrap_or(si)
+    }
+}
+
+/// The Pick menu: Streams or Blocks, then the stream or block, then the quantity. `settable_only` hides results.
+fn path_pick_menu(ui: &mut Ui, cat: &[PathEntry], settable_only: bool, mut on_pick: impl FnMut(&str)) {
+    ui.menu_button("Pick…", |ui| {
+        let mut any = false;
+        for (title, streams) in [("Streams", true), ("Blocks", false)] {
+            let items: Vec<&PathEntry> = cat.iter().filter(|e| e.is_stream == streams && (!settable_only || e.settable)).collect();
+            if items.is_empty() {
+                continue;
+            }
+            any = true;
+            ui.menu_button(title, |ui| {
+                let mut groups: Vec<&str> = Vec::new();
+                for e in &items {
+                    if !groups.contains(&e.group.as_str()) {
+                        groups.push(e.group.as_str());
+                    }
+                }
+                for g in groups {
+                    ui.menu_button(g, |ui| {
+                        for e in items.iter().filter(|e| e.group == g) {
+                            let txt = if e.unit.is_empty() { e.label.clone() } else { format!("{} ({})", e.label, e.unit) };
+                            if ui.button(txt).clicked() {
+                                on_pick(&e.path);
+                                ui.close_menu();
+                            }
+                        }
+                    });
+                }
+            });
+        }
+        if !any {
+            ui.label("Name the streams and tag the blocks first.");
+        }
+    });
+}
+
+/// Words for an optimiser constraint kind.
+fn constraint_words(kind: &str) -> &'static str {
+    match kind {
+        "ineq_min" => "≥ at least",
+        "ineq_max" => "≤ at most",
+        _ => "= equal to",
     }
 }
 
@@ -6513,7 +6779,108 @@ pub(super) struct ProjectOptionsDraft {
 }
 
 impl DiagramApp {
-    fn start_scenarios(&self, st: &mut ScenarioState) {
+    /// Every stream and block quantity the Scenarios and Optimiser dialogs offer, in the document's units.
+    pub(super) fn path_catalog(&self) -> Vec<PathEntry> {
+        use flowdraft::unitset::{DisplayQuantity as DQ, UnitCtx};
+        let doc = &self.editor.doc;
+        let ctx = UnitCtx::new(doc.unit_set, &doc.custom_units);
+        let mut out = Vec::new();
+        let mut names: Vec<String> = doc
+            .pages
+            .iter()
+            .flat_map(|p| p.connectors.iter())
+            .filter_map(|c| c.stream.as_ref())
+            .filter(|s| s.role == StreamRole::Material && !s.name.trim().is_empty())
+            .map(|s| s.name.clone())
+            .collect();
+        names.sort_by_key(|n| (n.parse::<u64>().unwrap_or(u64::MAX), n.clone()));
+        names.dedup();
+        let props = [
+            ("T", "Temperature", Some(DQ::Temperature)),
+            ("P", "Pressure", Some(DQ::Pressure)),
+            ("flow_molar", "Molar flow", Some(DQ::MolarFlow)),
+            ("flow_mass", "Mass flow", Some(DQ::MassFlow)),
+            ("vapour_fraction", "Vapour fraction", None),
+        ];
+        for n in &names {
+            for (key, label, q) in props {
+                out.push(PathEntry {
+                    path: format!("stream:{n}.{key}"),
+                    group: format!("Stream {n}"),
+                    label: label.into(),
+                    unit: q.map(|q| ctx.unit(q)).unwrap_or_default(),
+                    settable: true,
+                    is_stream: true,
+                });
+            }
+            for c in &doc.components {
+                let shown = if c.name.trim().is_empty() { c.id.clone() } else { c.name.clone() };
+                out.push(PathEntry {
+                    path: format!("stream:{n}.composition.{}", c.id),
+                    group: format!("Stream {n}"),
+                    label: format!("Mole fraction of {shown}"),
+                    unit: String::new(),
+                    settable: true,
+                    is_stream: true,
+                });
+            }
+        }
+        let mut blocks: Vec<&Shape> = doc.pages.iter().flat_map(|p| p.shapes.iter()).filter(|s| s.unit_op.is_some() && !s.tag().trim().is_empty()).collect();
+        blocks.sort_by_key(|s| s.tag().to_string());
+        for b in blocks {
+            let op = b.unit_op.as_ref().unwrap();
+            let group = format!("{} ({})", b.tag(), op.kind.label());
+            let mut has = |name: &str| op.params.iter().any(|p| p.label == name);
+            for p in &op.params {
+                if !p.value.trim().is_empty() && p.number().is_none() {
+                    continue; // text settings (a reaction set name) are not swept
+                }
+                let unit = if p.unit == "-" { String::new() } else { p.unit.clone() };
+                out.push(PathEntry {
+                    path: format!("block:{}.{}", b.tag(), p.label),
+                    group: group.clone(),
+                    label: {
+                        let w = flowdraft::check::spec_words(&p.label);
+                        let mut c = w.chars();
+                        c.next().map(|f| f.to_uppercase().chain(c).collect()).unwrap_or(w)
+                    },
+                    unit,
+                    settable: !p.calculated,
+                    is_stream: false,
+                });
+            }
+            let kind_text = format!("{:?}", op.kind).to_lowercase();
+            let shaft = ["pump", "compress", "expand", "turbine"].iter().any(|k| kind_text.contains(k));
+            for (name, label, q, want) in [("duty", "Heat duty (result)", DQ::Duty, true), ("power", "Shaft power (result)", DQ::Power, shaft)] {
+                if want && !has(name) {
+                    out.push(PathEntry {
+                        path: format!("block:{}.{name}", b.tag()),
+                        group: group.clone(),
+                        label: label.into(),
+                        unit: ctx.unit(q),
+                        settable: false,
+                        is_stream: false,
+                    });
+                }
+            }
+        }
+        out
+    }
+
+    /// "30, 40, 50" typed in the path's unit, as SI numbers for the engine ("303.15,313.15,323.15"). A value the person
+    /// gave with its own unit ("5 bar(g)") goes as typed: the engine converts it.
+    fn sweep_values_si(cat: &[PathEntry], path: &str, values: &str) -> String {
+        let unit = path_unit(cat, path);
+        values
+            .split([',', ';'])
+            .map(str::trim)
+            .filter(|v| !v.is_empty())
+            .map(|v| typed_to_si(v, &unit).map(|x| format!("{x}")).unwrap_or_else(|_| v.to_string()))
+            .collect::<Vec<_>>()
+            .join(",")
+    }
+
+    pub(super) fn start_scenarios(&self, st: &mut ScenarioState) {
         let Some(launcher) = flowdraft::solver_run::find_launcher() else {
             st.error = Some("RiSol launcher not found.".into());
             return;
@@ -6534,24 +6901,39 @@ impl DiagramApp {
             st.error = Some(format!("Could not write temporary model: {e}"));
             return;
         }
+        let cat = self.path_catalog();
         let mut args: Vec<String> = vec!["scenario".into(), tmp_m.to_string_lossy().into()];
         if st.mode == 0 {
             if !st.sweep_a_path.trim().is_empty() && !st.sweep_a_vals.trim().is_empty() {
                 args.push("--sweep".into());
-                args.push(format!("{}={}", st.sweep_a_path.trim(), st.sweep_a_vals.trim()));
+                args.push(format!("{}={}", st.sweep_a_path.trim(), Self::sweep_values_si(&cat, &st.sweep_a_path, &st.sweep_a_vals)));
             }
             if !st.sweep_b_path.trim().is_empty() && !st.sweep_b_vals.trim().is_empty() {
                 args.push("--sweep".into());
-                args.push(format!("{}={}", st.sweep_b_path.trim(), st.sweep_b_vals.trim()));
+                args.push(format!("{}={}", st.sweep_b_path.trim(), Self::sweep_values_si(&cat, &st.sweep_b_path, &st.sweep_b_vals)));
+            }
+            if st.sweep_a_vals.trim().is_empty() && st.sweep_b_vals.trim().is_empty() {
+                st.error = Some("Type the values to try for Sweep 1 (for example 30, 40, 50).".into());
+                let _ = std::fs::remove_file(&tmp_m);
+                return;
             }
         } else {
             let _ = std::fs::write(&tmp_c, &st.row_table_text);
             args.push("--cases".into());
             args.push(tmp_c.to_string_lossy().into());
         }
-        for out_p in st.outputs.split(',').map(str::trim).filter(|s| !s.is_empty()) {
+        let mut outs: Vec<String> = st.outputs.split(',').map(str::trim).filter(|s| !s.is_empty()).map(str::to_string).collect();
+        if outs.is_empty() {
+            // the engine's own default names streams by internal id; name them as the drawing does
+            outs = cat
+                .iter()
+                .filter(|e| if e.is_stream { [".T", ".P", ".flow_molar"].iter().any(|k| e.path.ends_with(k)) } else { e.path.ends_with(".duty") || e.path.ends_with(".power") })
+                .map(|e| e.path.clone())
+                .collect();
+        }
+        for out_p in outs {
             args.push("--output".into());
-            args.push(out_p.into());
+            args.push(out_p);
         }
         args.push("--json".into());
         args.push(tmp_o.to_string_lossy().into());
@@ -6593,48 +6975,87 @@ impl DiagramApp {
         }
         let mut close = false;
         let mut run_now = false;
+        let cat = self.path_catalog();
         egui::Modal::new(Id::new("scenario-dialog")).show(ctx, |ui| {
-            ui.set_width(600.0);
-            ui.heading("Scenarios & Sensitivity Sweeps");
+            ui.set_width(640.0);
+            ui.heading("Scenarios: try several values");
+            ui.label(RichText::new("Pick a stream or block setting, type the values to try, and RiSol solves the flowsheet once per case.").color(CAPTION));
             ui.separator();
             ui.horizontal(|ui| {
-                ui.selectable_value(&mut st.mode, 0, "2-D Grid / All Combinations");
-                ui.selectable_value(&mut st.mode, 1, "Row Table (CSV)");
-                ui.checkbox(&mut st.warm_start, "Warm start");
+                ui.selectable_value(&mut st.mode, 0, "Sweeps (every combination)");
+                ui.selectable_value(&mut st.mode, 1, "Case table");
+                ui.checkbox(&mut st.warm_start, "Start each case from the last answer");
             });
             ui.add_space(4.0);
             if st.mode == 0 {
-                egui::Grid::new("scen-grid-inputs").num_columns(2).spacing(vec2(8.0, 4.0)).show(ui, |ui| {
-                    ui.label("Sweep 1 (path = values):");
-                    ui.horizontal(|ui| {
-                        ui.add(egui::TextEdit::singleline(&mut st.sweep_a_path).desired_width(180.0));
-                        ui.label("=");
-                        ui.add(egui::TextEdit::singleline(&mut st.sweep_a_vals).desired_width(180.0));
-                    });
-                    ui.end_row();
-                    ui.label("Sweep 2 (optional):");
-                    ui.horizontal(|ui| {
-                        ui.add(egui::TextEdit::singleline(&mut st.sweep_b_path).desired_width(180.0));
-                        ui.label("=");
-                        ui.add(egui::TextEdit::singleline(&mut st.sweep_b_vals).desired_width(180.0));
-                    });
-                    ui.end_row();
+                egui::Grid::new("scen-grid-inputs").num_columns(2).spacing(vec2(8.0, 6.0)).show(ui, |ui| {
+                    for (n, (path, vals)) in [(&mut st.sweep_a_path, &mut st.sweep_a_vals), (&mut st.sweep_b_path, &mut st.sweep_b_vals)].into_iter().enumerate() {
+                        ui.label(if n == 0 { "Sweep 1:" } else { "Sweep 2 (optional):" });
+                        ui.vertical(|ui| {
+                            ui.horizontal(|ui| {
+                                path_pick_menu(ui, &cat, true, |p| *path = p.to_string());
+                                ui.label(RichText::new(if path.trim().is_empty() { "nothing picked".to_string() } else { path_words(&cat, path) }).strong());
+                                if !path.trim().is_empty() && ui.small_button("Clear").clicked() {
+                                    path.clear();
+                                    vals.clear();
+                                }
+                            });
+                            ui.horizontal(|ui| {
+                                ui.label("Values:");
+                                ui.add(egui::TextEdit::singleline(vals).desired_width(260.0).hint_text("e.g. 30, 40, 50"));
+                                let u = path_unit(&cat, path);
+                                if !u.is_empty() {
+                                    ui.label(u);
+                                }
+                            });
+                        });
+                        ui.end_row();
+                    }
                 });
             } else {
-                ui.label("Cases CSV (header = paths):");
-                ui.add(egui::TextEdit::multiline(&mut st.row_table_text).desired_rows(4).desired_width(570.0));
+                ui.label("Case table: the first line names the settings (paths), then one case per line. A bare number is in SI units (K, Pa, mol/s); add a unit to type it otherwise, e.g. 5 bar(g).");
+                ui.horizontal(|ui| {
+                    path_pick_menu(ui, &cat, true, |p| {
+                        let mut lines: Vec<String> = st.row_table_text.lines().map(str::to_string).collect();
+                        if lines.is_empty() {
+                            lines.push(String::new());
+                        }
+                        if !lines[0].trim().is_empty() {
+                            lines[0].push(',');
+                        }
+                        lines[0].push_str(p);
+                        st.row_table_text = lines.join("\n");
+                    });
+                    ui.label(RichText::new("adds a column to the first line").color(CAPTION));
+                });
+                ui.add(egui::TextEdit::multiline(&mut st.row_table_text).desired_rows(4).desired_width(610.0).hint_text("stream:1.T,stream:1.P\n303.15,500000\n313.15,500000"));
+            }
+            ui.add_space(4.0);
+            ui.horizontal(|ui| {
+                ui.label("Results to show:");
+                path_pick_menu(ui, &cat, false, |p| {
+                    if !st.outputs.trim().is_empty() {
+                        st.outputs.push_str(", ");
+                    }
+                    st.outputs.push_str(p);
+                });
+                if !st.outputs.trim().is_empty() && ui.small_button("Clear").clicked() {
+                    st.outputs.clear();
+                }
+            });
+            if st.outputs.trim().is_empty() {
+                ui.label(RichText::new("None picked: every stream's T, P and flow and every block's duty and power.").color(CAPTION));
+            } else {
+                let words: Vec<String> = st.outputs.split(',').map(str::trim).filter(|o| !o.is_empty()).map(|o| path_words(&cat, o)).collect();
+                ui.label(RichText::new(words.join("; ")).color(CAPTION));
             }
             ui.horizontal(|ui| {
-                ui.label("Outputs (comma-sep, blank = all):");
-                ui.add(egui::TextEdit::singleline(&mut st.outputs).desired_width(350.0));
-            });
-            ui.horizontal(|ui| {
-                if ui.add_enabled(!st.running, egui::Button::new("Run Scenarios")).clicked() {
+                if ui.add_enabled(!st.running, egui::Button::new("Run cases")).clicked() {
                     run_now = true;
                 }
                 if st.running {
                     ui.spinner();
-                    ui.label("Running cases (failed cases do not stop batch)…");
+                    ui.label("Running the cases (a case that fails does not stop the others)…");
                 }
             });
             if let Some(err) = &st.error {
@@ -6646,15 +7067,28 @@ impl DiagramApp {
                 egui::ScrollArea::both().max_height(210.0).show(ui, |ui| {
                     egui::Grid::new("scen-results-tbl").striped(true).spacing(vec2(10.0, 3.0)).show(ui, |ui| {
                         for c in &cols {
-                            ui.label(RichText::new(c).strong());
+                            let head = match c.as_str() {
+                                "case" => "Case".to_string(),
+                                "status" => "Status".to_string(),
+                                "converged" => "Converged".to_string(),
+                                "iterations" => "Iterations".to_string(),
+                                "wall_ms" => "Time (ms)".to_string(),
+                                "message" => "Message".to_string(),
+                                other => path_words(&cat, other),
+                            };
+                            ui.label(RichText::new(head).strong());
                         }
                         ui.end_row();
                         for r in &rows {
                             for c in &cols {
+                                let unit = path_unit(&cat, c);
                                 let txt = match r.get(c) {
-                                    Some(serde_json::Value::Number(n)) => n.as_f64().map(|f| format!("{f:.4}")).unwrap_or_else(|| n.to_string()),
-                                    Some(serde_json::Value::String(s)) => s.clone(),
-                                    Some(serde_json::Value::Bool(b)) => b.to_string(),
+                                    Some(serde_json::Value::Number(n)) => n.as_f64().map(|f| sig5(si_to_shown(f, &unit))).unwrap_or_else(|| n.to_string()),
+                                    Some(serde_json::Value::String(s)) => match s.trim().parse::<f64>() {
+                                        Ok(f) if !unit.is_empty() => sig5(si_to_shown(f, &unit)),
+                                        _ => s.clone(),
+                                    },
+                                    Some(serde_json::Value::Bool(b)) => (if *b { "yes" } else { "no" }).to_string(),
                                     _ => "—".into(),
                                 };
                                 ui.label(txt);
@@ -6716,32 +7150,41 @@ impl DiagramApp {
         let tmp_m = std::env::temp_dir().join(format!("flowdraft-opt-m-{pid}.json"));
         let tmp_c = std::env::temp_dir().join(format!("flowdraft-opt-c-{pid}.json"));
         let tmp_o = std::env::temp_dir().join(format!("flowdraft-opt-o-{pid}.json"));
-        let vars_json: Vec<serde_json::Value> = st
-            .vars
-            .iter()
-            .filter(|v| !v.path.trim().is_empty())
-            .map(|v| {
-                serde_json::json!({
-                    "path": v.path.trim(),
-                    "lower": v.lower.trim().parse::<f64>().unwrap_or(-1e9),
-                    "upper": v.upper.trim().parse::<f64>().unwrap_or(1e9),
-                    "initial": v.initial.trim().parse::<f64>().unwrap_or(0.0),
-                    "hold": v.hold,
-                })
-            })
-            .collect();
-        let cons_json: Vec<serde_json::Value> = st
-            .constraints
-            .iter()
-            .filter(|c| !c.path.trim().is_empty())
-            .map(|c| {
-                serde_json::json!({
-                    "path": c.path.trim(),
-                    "kind": c.kind,
-                    "target": c.target.trim().parse::<f64>().unwrap_or(0.0),
-                })
-            })
-            .collect();
+        let cat = self.path_catalog();
+        let mut problems: Vec<String> = Vec::new();
+        let mut vars_json: Vec<serde_json::Value> = Vec::new();
+        for v in st.vars.iter().filter(|v| !v.path.trim().is_empty()) {
+            let unit = path_unit(&cat, &v.path);
+            let what = path_words(&cat, &v.path);
+            let mut num = |text: &str, field: &str| match typed_to_si(text, &unit) {
+                Ok(x) => Some(x),
+                Err(_) => {
+                    problems.push(format!("{what}: type a number for {field}."));
+                    None
+                }
+            };
+            let (lo, hi, init) = (num(&v.lower, "From"), num(&v.upper, "To"), num(&v.initial, "Start at"));
+            if let (Some(lo), Some(hi), Some(init)) = (lo, hi, init) {
+                vars_json.push(serde_json::json!({ "path": v.path.trim(), "lower": lo, "upper": hi, "initial": init, "hold": v.hold }));
+            }
+        }
+        let mut cons_json: Vec<serde_json::Value> = Vec::new();
+        for c in st.constraints.iter().filter(|c| !c.path.trim().is_empty()) {
+            match typed_to_si(&c.target, &path_unit(&cat, &c.path)) {
+                Ok(t) => cons_json.push(serde_json::json!({ "path": c.path.trim(), "kind": c.kind, "target": t })),
+                Err(_) => problems.push(format!("{}: type a number for the limit.", path_words(&cat, &c.path))),
+            }
+        }
+        if st.obj_path.trim().is_empty() {
+            problems.push("Pick what to minimise or maximise.".into());
+        }
+        if vars_json.is_empty() && problems.is_empty() {
+            problems.push("Add at least one setting the optimiser may change.".into());
+        }
+        if !problems.is_empty() {
+            st.error = Some(problems.join("\n"));
+            return;
+        }
         let cfg = serde_json::json!({
             "objective": { "path": st.obj_path.trim(), "sense": st.sense },
             "variables": vars_json,
@@ -6791,57 +7234,89 @@ impl DiagramApp {
         }
         let mut close = false;
         let mut run_now = false;
+        let cat = self.path_catalog();
         egui::Modal::new(Id::new("optimiser-dialog")).show(ctx, |ui| {
-            ui.set_width(580.0);
-            ui.heading("Constrained Optimiser (SLSQP)");
+            ui.set_width(640.0);
+            ui.heading("Optimiser");
+            ui.label(RichText::new("RiSol changes the settings you list, inside their ranges, to make the goal as small or as large as it can while keeping every limit.").color(CAPTION));
             ui.separator();
             ui.horizontal(|ui| {
-                ui.label("Objective:");
-                ui.add(egui::TextEdit::singleline(&mut st.obj_path).desired_width(220.0));
-                egui::ComboBox::from_id_salt("opt-sense").selected_text(&st.sense).width(95.0).show_ui(ui, |ui| {
-                    ui.selectable_value(&mut st.sense, "minimize".into(), "minimize");
-                    ui.selectable_value(&mut st.sense, "maximize".into(), "maximize");
+                ui.label(RichText::new("Goal:").strong());
+                let sense_words = if st.sense == "maximize" { "Maximise" } else { "Minimise" };
+                egui::ComboBox::from_id_salt("opt-sense").selected_text(sense_words).width(95.0).show_ui(ui, |ui| {
+                    ui.selectable_value(&mut st.sense, "minimize".into(), "Minimise");
+                    ui.selectable_value(&mut st.sense, "maximize".into(), "Maximise");
                 });
+                path_pick_menu(ui, &cat, false, |p| st.obj_path = p.to_string());
+                ui.label(if st.obj_path.trim().is_empty() { "nothing picked".to_string() } else { path_words(&cat, &st.obj_path) });
             });
-            ui.label(RichText::new("Decision Variables").strong());
-            for (i, v) in st.vars.iter_mut().enumerate() {
-                ui.horizontal(|ui| {
-                    ui.add(egui::TextEdit::singleline(&mut v.path).desired_width(200.0));
-                    ui.label("lo");
-                    ui.add(egui::TextEdit::singleline(&mut v.lower).desired_width(55.0));
-                    ui.label("hi");
-                    ui.add(egui::TextEdit::singleline(&mut v.upper).desired_width(55.0));
-                    ui.label("init");
-                    ui.add(egui::TextEdit::singleline(&mut v.initial).desired_width(55.0));
-                    ui.checkbox(&mut v.hold, "Hold");
-                    let _ = i;
-                });
+            ui.add_space(4.0);
+            ui.label(RichText::new("Settings it may change").strong());
+            let mut drop_var = None;
+            egui::Grid::new("opt-vars").num_columns(7).spacing(vec2(6.0, 4.0)).show(ui, |ui| {
+                ui.label("");
+                ui.label(RichText::new("From").color(CAPTION));
+                ui.label(RichText::new("To").color(CAPTION));
+                ui.label(RichText::new("Start at").color(CAPTION));
+                ui.label("");
+                ui.label("");
+                ui.label("");
+                ui.end_row();
+                for (i, v) in st.vars.iter_mut().enumerate() {
+                    ui.horizontal(|ui| {
+                        path_pick_menu(ui, &cat, true, |p| v.path = p.to_string());
+                        ui.label(if v.path.trim().is_empty() { "nothing picked".to_string() } else { path_words(&cat, &v.path) });
+                    });
+                    ui.add(egui::TextEdit::singleline(&mut v.lower).desired_width(60.0));
+                    ui.add(egui::TextEdit::singleline(&mut v.upper).desired_width(60.0));
+                    ui.add(egui::TextEdit::singleline(&mut v.initial).desired_width(60.0));
+                    ui.label(path_unit(&cat, &v.path));
+                    ui.checkbox(&mut v.hold, "Hold").on_hover_text("Keep this setting at its start value for this run.");
+                    if ui.small_button("Remove").clicked() {
+                        drop_var = Some(i);
+                    }
+                    ui.end_row();
+                }
+            });
+            if let Some(i) = drop_var {
+                st.vars.remove(i);
             }
-            if ui.small_button("+ Variable").clicked() {
-                st.vars.push(OptimiserVar { path: "".into(), lower: "0".into(), upper: "100".into(), initial: "50".into(), hold: false });
+            if ui.small_button("+ Setting").clicked() {
+                st.vars.push(OptimiserVar { path: "".into(), lower: "".into(), upper: "".into(), initial: "".into(), hold: false });
             }
-            ui.label(RichText::new("Constraints").strong());
+            ui.add_space(4.0);
+            ui.label(RichText::new("Limits to keep").strong());
+            let mut drop_con = None;
             for (i, c) in st.constraints.iter_mut().enumerate() {
                 ui.horizontal(|ui| {
-                    ui.add(egui::TextEdit::singleline(&mut c.path).desired_width(220.0));
-                    egui::ComboBox::from_id_salt(("opt-ckind", i)).selected_text(&c.kind).width(90.0).show_ui(ui, |ui| {
-                        ui.selectable_value(&mut c.kind, "ineq_min".into(), "ineq_min (>=)");
-                        ui.selectable_value(&mut c.kind, "ineq_max".into(), "ineq_max (<=)");
-                        ui.selectable_value(&mut c.kind, "eq".into(), "eq (==)");
+                    path_pick_menu(ui, &cat, false, |p| c.path = p.to_string());
+                    ui.label(if c.path.trim().is_empty() { "nothing picked".to_string() } else { path_words(&cat, &c.path) });
+                    egui::ComboBox::from_id_salt(("opt-ckind", i)).selected_text(constraint_words(&c.kind)).width(95.0).show_ui(ui, |ui| {
+                        for k in ["ineq_min", "ineq_max", "eq"] {
+                            ui.selectable_value(&mut c.kind, k.into(), constraint_words(k));
+                        }
                     });
                     ui.add(egui::TextEdit::singleline(&mut c.target).desired_width(70.0));
+                    ui.label(path_unit(&cat, &c.path));
+                    if ui.small_button("Remove").clicked() {
+                        drop_con = Some(i);
+                    }
                 });
             }
-            if ui.small_button("+ Constraint").clicked() {
-                st.constraints.push(OptimiserConstraint { path: "".into(), kind: "ineq_min".into(), target: "0".into() });
+            if let Some(i) = drop_con {
+                st.constraints.remove(i);
             }
+            if ui.small_button("+ Limit").clicked() {
+                st.constraints.push(OptimiserConstraint { path: "".into(), kind: "ineq_min".into(), target: "".into() });
+            }
+            ui.add_space(4.0);
             ui.horizontal(|ui| {
-                if ui.add_enabled(!st.running, egui::Button::new("Run Optimiser")).clicked() {
+                if ui.add_enabled(!st.running, egui::Button::new("Run optimiser")).clicked() {
                     run_now = true;
                 }
                 if st.running {
                     ui.spinner();
-                    ui.label("Running SLSQP…");
+                    ui.label("Optimising…");
                 }
             });
             if let Some(err) = &st.error {
@@ -6850,13 +7325,24 @@ impl DiagramApp {
             if let Some(res) = &st.result {
                 let obj = res.get("objective").and_then(|x| x.as_f64()).unwrap_or(0.0);
                 let ok = res.get("success").and_then(|x| x.as_bool()).unwrap_or(false);
-                ui.label(RichText::new(format!("Converged: {ok} · Optimal objective: {obj:.4}")).strong());
+                let obj_unit = path_unit(&cat, &st.obj_path);
+                let found = if ok { "Best point found" } else { "Stopped before a best point was found" };
+                ui.label(RichText::new(format!("{found}. {}: {} {obj_unit}", path_words(&cat, &st.obj_path), sig5(si_to_shown(obj, &obj_unit)))).strong());
+                if let Some(vars) = res.get("variables").and_then(|x| x.as_object()) {
+                    for (path, v) in vars {
+                        if let Some(x) = v.as_f64() {
+                            let u = path_unit(&cat, path);
+                            ui.label(format!("{} = {} {u}", path_words(&cat, path), sig5(si_to_shown(x, &u))));
+                        }
+                    }
+                }
                 if let Some(hist) = res.get("history").and_then(|x| x.as_array()) {
                     let pts: Vec<(f64, f64)> = hist
                         .iter()
-                        .filter_map(|h| Some((h.get("iteration")?.as_f64()?, h.get("objective")?.as_f64()?)))
+                        .filter_map(|h| Some((h.get("iteration")?.as_f64()?, si_to_shown(h.get("objective")?.as_f64()?, &obj_unit))))
                         .collect();
-                    paint_xy_plot(ui, &[("Objective", Color32::from_rgb(29, 79, 145), pts)], "Iteration", "Objective");
+                    let y_label = if obj_unit.is_empty() { "Goal".to_string() } else { format!("Goal ({obj_unit})") };
+                    paint_xy_plot(ui, &[("Goal", Color32::from_rgb(29, 79, 145), pts)], "Iteration", &y_label);
                 }
             }
             ui.add_space(6.0);
@@ -7043,6 +7529,20 @@ fn comp_table_header(ui: &mut Ui, id: &str, sort: &mut (u8, bool), t_unit: &str,
 }
 
 /// Formula · CAS · MW · Tb · Tc · Pc · ω of one component, from SimData ("—" where it has none).
+/// Hover text of a component name: the SimData (systematic) name when the shown name is a common name, and the CAS number (R29).
+fn comp_name_hover(c: &flowdraft::data_prep::CatalogComponent) -> String {
+    let mut t = c.name.clone();
+    if !c.systematic_name.is_empty() && !c.systematic_name.eq_ignore_ascii_case(&c.name) {
+        t.push_str(&format!("
+also: {}", c.systematic_name));
+    }
+    if !c.cas.is_empty() {
+        t.push_str(&format!("
+CAS {}", c.cas));
+    }
+    t
+}
+
 fn comp_table_cells(ui: &mut Ui, m: Option<&flowdraft::data_prep::CatalogComponent>, uctx: &flowdraft::unitset::UnitCtx<'_>, p_unit: &str) {
     use flowdraft::unitset::DisplayQuantity as DQ;
     let dash = || "—".to_string();

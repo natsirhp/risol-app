@@ -53,6 +53,35 @@ pub const RISOL_CATEGORIES: [&str; 8] = [
 /// Symbols that draw but do not simulate (RiSol palette only).
 pub const DRAWING_ONLY: &str = "Drawing only";
 
+/// R31: where a block sits in its RiSol palette group: the blocks a beginner draws first (feed, product, pump, heater,
+/// cooler, flash drum, valve, mixer, splitter) lead, then the rest by name. Lower comes first.
+pub fn beginner_rank(def: &StencilDef) -> (u8, u8, String) {
+    let kind = match def.unit_op.as_ref().map(|o| o.kind) {
+        Some(UnitOpKind::Source) => 0,
+        Some(UnitOpKind::Sink) => 1,
+        Some(UnitOpKind::Pump) => 2,
+        Some(UnitOpKind::Heater) => 3,
+        Some(UnitOpKind::Cooler) => 4,
+        Some(UnitOpKind::Flash) => 5,
+        Some(UnitOpKind::Valve) => 6,
+        Some(UnitOpKind::Mixer) => 7,
+        Some(UnitOpKind::Splitter) => 8,
+        Some(UnitOpKind::Compressor) => 9,
+        Some(UnitOpKind::HeatExchanger) => 10,
+        Some(UnitOpKind::Expander) => 11,
+        Some(UnitOpKind::Column) => 12,
+        Some(UnitOpKind::Reactor) => 13,
+        Some(_) => 20,
+        None => 30,
+    };
+    let name = def.name.to_lowercase();
+    // inside a kind, the plain everyday symbol before the special ones ("Flash drum" before "Three-phase separator")
+    let plain = ["feed", "product", "pump", "heater", "cooler", "flash", "valve", "mixer", "splitter", "compressor", "heat exchanger", "distillation"]
+        .iter()
+        .any(|w| name.starts_with(w));
+    (kind, if plain { 0 } else { 1 }, name)
+}
+
 /// The RiSol palette group of a stencil: one of [`RISOL_CATEGORIES`] for a block
 /// the engine can solve, [`DRAWING_ONLY`] for everything else, or None for the
 /// legacy symbols (hidden; old files that use them still open and solve).
@@ -547,6 +576,8 @@ mod tests {
         assert!(blocks.len() >= 51, "only {} blk/* symbols", blocks.len());
         for b in &blocks {
             let stem = b.source.file_stem().unwrap().to_string_lossy().to_string();
+            // the column variants (absorber, stripper, rectifier) are presets of the one catalogue column
+            let stem = if stem.starts_with("column_") { "column".to_string() } else { stem };
             assert_eq!(b.category, PROCESS_BLOCKS, "{}", b.id);
             assert_eq!(b.port_info.len(), b.connection_points.len(), "{}: ports vs connection points", b.id);
             assert_eq!(b.unit_op.as_ref().and_then(|u| u.catalog.as_deref()), Some(stem.as_str()), "{}: catalog", b.id);
@@ -561,6 +592,11 @@ mod tests {
         // slots of a multi port and optional ports come through
         let col = lib.get("blk/column").unwrap();
         assert!(col.port_info.iter().any(|p| p.id == "feed.2" && p.required == Some(false)));
+        // R33: the column types each have a symbol that starts with its settings
+        for (id, cond, reb) in [("blk/column_absorber", "none", false), ("blk/column_stripper", "none", true), ("blk/column_rectifier", "total", false)] {
+            let c = lib.get(id).unwrap().unit_op.as_ref().unwrap().column.clone().unwrap();
+            assert_eq!((c.condenser.as_str(), c.reboiler, c.remaining_dof()), (cond, reb, 0), "{id}");
+        }
     }
 
     #[test]
